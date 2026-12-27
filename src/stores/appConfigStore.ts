@@ -32,6 +32,26 @@ export const useAppConfigStore = create<AppConfigState>((set, get) => ({
     set({ loading: true });
 
     try {
+      // Remove legacy cache keys so stale pricing/banners never linger across updates
+      AsyncStorage.multiRemove([
+        '@ssac_business_settings',
+        '@ssac_business_settings_ts',
+        '@ssac_business_settings_v2',
+        '@ssac_business_settings_ts_v2',
+        '@ssac_business_settings_v3',
+        '@ssac_business_settings_ts_v3',
+        '@ssac_business_settings_v4',
+        '@ssac_business_settings_ts_v4',
+        '@ssac_banners',
+        '@ssac_banners_ts',
+        '@ssac_banners_v2',
+        '@ssac_banners_ts_v2',
+        '@ssac_banners_v3',
+        '@ssac_banners_ts_v3',
+        '@ssac_banners_v4',
+        '@ssac_banners_ts_v4',
+      ]).catch(() => {});
+
       const now = Date.now();
       let cachedSettings: BusinessSettings | null = null;
       let cachedBanners: BannerRecord[] | null = null;

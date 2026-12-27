@@ -91,6 +91,13 @@ export default function BookWaterScreen() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      void loadConfig(true);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadConfig]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
       void loadAvail(requiredDate);
     }, 0);
     return () => clearTimeout(timer);
@@ -386,7 +393,7 @@ export default function BookWaterScreen() {
               {
                 key: 'URGENT' as const,
                 title: 'Urgent Delivery',
-                sub: `${formatINR(settings.pricing.urgentDeliveryChargePaise)}/jar (≤ ${settings.pricing.urgentRadiusKm} km)`,
+                sub: `${formatINR(settings.pricing.urgentDeliveryChargePaise)}/jar delivery (≤ ${settings.pricing.urgentRadiusKm} km)`,
               },
             ] as const
           ).map((opt) => {
