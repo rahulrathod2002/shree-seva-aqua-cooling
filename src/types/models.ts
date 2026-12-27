@@ -220,7 +220,7 @@ export interface LedgerEntryRecord {
 }
 
 export interface PricingSettings {
-  jarPricePaise: number; // Admin-configured water jar price (in paise). 0 means unset until configured, default 2500 (₹25) in seed
+  jarPricePaise: number; // Admin-configured water jar price (in paise). Default 2000 (₹20 per jar)
   regularDeliveryChargePaise: number; // Default 2000 (₹20 per jar)
   urgentDeliveryChargePaise: number; // Default 3000 (₹30 per jar)
   urgentRadiusKm: number; // Default 1.5
@@ -270,7 +270,7 @@ export interface BannerRecord {
   subtitle: string;
   ctaLabel?: string;
   imageUrl?: string;
-  localAssetKey?: 'shree' | 'pure' | 'urgent' | 'events' | 'festival' | 'advance';
+  localAssetKey?: 'shree' | 'drought' | 'pure' | 'urgent' | 'events' | 'festival' | 'advance';
   sortOrder: number;
   active: boolean;
   updatedAt: number;
@@ -283,16 +283,16 @@ export interface NotificationRecord {
   title: string;
   body: string;
   type:
-    | 'BOOKING_CREATED'
-    | 'BOOKING_CONFIRMED'
-    | 'BOOKING_REJECTED'
-    | 'DELIVERY_ASSIGNED'
-    | 'OUT_FOR_DELIVERY'
-    | 'DELIVERED'
-    | 'PAYMENT_RECORDED'
-    | 'MOD_REQUEST'
-    | 'DELIVERY_ISSUE'
-    | 'ANNOUNCEMENT';
+  | 'BOOKING_CREATED'
+  | 'BOOKING_CONFIRMED'
+  | 'BOOKING_REJECTED'
+  | 'DELIVERY_ASSIGNED'
+  | 'OUT_FOR_DELIVERY'
+  | 'DELIVERED'
+  | 'PAYMENT_RECORDED'
+  | 'MOD_REQUEST'
+  | 'DELIVERY_ISSUE'
+  | 'ANNOUNCEMENT';
   relatedBookingId?: string;
   read: boolean;
   createdAt: number;

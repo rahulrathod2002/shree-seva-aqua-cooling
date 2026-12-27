@@ -16,6 +16,7 @@ import type { BannerRecord } from '@/types/models';
 
 const LOCAL_BANNER_MAP = {
   shree: require('@/assets/images/Shree Seva Aqua Cooling Banner.png'),
+  drought: require('@/assets/images/brand/banner-save-water.jpg'),
   pure: require('@/assets/images/brand/banner-pure-water.jpg'),
   urgent: require('@/assets/images/brand/banner-urgent-delivery.jpg'),
   events: require('@/assets/images/brand/banner-events.jpg'),

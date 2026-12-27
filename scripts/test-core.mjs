@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 
 /**
- * Automated verification for core financial, pricing, ledger, advance-notice,
+ * Automated verification for core financial, pricing, ledger, AM/PM formatting,
  * and GitHub release semver comparison logic.
  */
 
-// Mirror pure functions cleanly to run under plain Node without bundler
 function rupeesToPaise(r) {
   return Number.isFinite(r) ? Math.round(r * 100) : 0;
 }
@@ -57,55 +56,55 @@ function isNewerVersion(latest, current) {
 }
 
 function run() {
-  const testPricing = {
-    jarPricePaise: 2500, // ₹25
-    regularDeliveryChargePaise: 2000, // ₹20
-    urgentDeliveryChargePaise: 3000, // ₹30
+  const actualPricing = {
+    jarPricePaise: 2000, // Actual jar price: ₹20
+    regularDeliveryChargePaise: 2000, // ₹20 per jar
+    urgentDeliveryChargePaise: 3000, // ₹30 per jar (within 1.5 km)
     urgentRadiusKm: 1.5,
     bulkMinJars: 20,
     bulkDiscountPerJarPaise: 200, // ₹2 off
   };
 
-  // 1. Prompt mandatory financial scenario:
-  // Jar ₹25, qty 5, Regular ₹20/jar -> Water ₹125, Delivery ₹100, Total ₹225
-  // Payment ₹100 -> Outstanding ₹125
-  const order = calculateBookingPrice(5, 'REGULAR', testPricing);
-  assert.equal(order.waterAmountPaise, 12500, 'Water amount should be ₹125 (12500 paise)');
+  // 1. Actual ₹20/jar scenario:
+  // Jar ₹20, qty 5, Regular ₹20/jar -> Water ₹100, Delivery ₹100, Total ₹200
+  // Payment ₹100 -> Outstanding ₹100
+  const order = calculateBookingPrice(5, 'REGULAR', actualPricing);
+  assert.equal(order.waterAmountPaise, 10000, 'Water amount should be ₹100 (10000 paise)');
   assert.equal(order.deliveryChargePaise, 10000, 'Delivery charge should be ₹100 (10000 paise)');
-  assert.equal(order.orderTotalPaise, 22500, 'Order total should be ₹225 (22500 paise)');
-  assert.equal(calcBalance(order.orderTotalPaise, rupeesToPaise(100)), 12500, 'Outstanding must be ₹125');
+  assert.equal(order.orderTotalPaise, 20000, 'Order total should be ₹200 (20000 paise)');
+  assert.equal(calcBalance(order.orderTotalPaise, rupeesToPaise(100)), 10000, 'Outstanding must be ₹100');
 
   // 1b. Production default ₹20 jar price check (qty 3, regular ₹20/jar -> ₹60 water + ₹60 delivery = ₹120)
-  const prodDefault = calculateBookingPrice(3, 'REGULAR', { ...testPricing, jarPricePaise: 2000 });
+  const prodDefault = calculateBookingPrice(3, 'REGULAR', actualPricing);
   assert.equal(prodDefault.waterAmountPaise, 6000, 'Water amount at ₹20/jar × 3 should be ₹60');
   assert.equal(prodDefault.deliveryChargePaise, 6000, 'Delivery charge at ₹20/jar × 3 should be ₹60');
   assert.equal(prodDefault.orderTotalPaise, 12000, 'Total should be ₹120');
 
-  // 2. Urgent delivery pricing
-  const urgent = calculateBookingPrice(3, 'URGENT', testPricing);
-  assert.equal(urgent.waterAmountPaise, 7500);
+  // 2. Urgent delivery pricing (₹20 water + ₹30 delivery per jar)
+  const urgent = calculateBookingPrice(3, 'URGENT', actualPricing);
+  assert.equal(urgent.waterAmountPaise, 6000);
   assert.equal(urgent.deliveryChargePaise, 9000);
-  assert.equal(urgent.orderTotalPaise, 16500);
+  assert.equal(urgent.orderTotalPaise, 15000);
 
   // 3. Partial delivery (ordered 5, delivered 3)
-  const partial = calculateBookingPrice(3, 'REGULAR', testPricing);
-  assert.equal(partial.orderTotalPaise, 13500);
+  const partial = calculateBookingPrice(3, 'REGULAR', actualPricing);
+  assert.equal(partial.orderTotalPaise, 12000);
 
-  // 4. Bulk order discount (>= 20 jars)
-  const bulk = calculateBookingPrice(20, 'REGULAR', testPricing);
-  assert.equal(bulk.effectiveJarPricePaise, 2300);
-  assert.equal(bulk.waterAmountPaise, 46000);
+  // 4. Bulk order discount (>= 20 jars -> ₹18/jar water + ₹20/jar delivery)
+  const bulk = calculateBookingPrice(20, 'REGULAR', actualPricing);
+  assert.equal(bulk.effectiveJarPricePaise, 1800);
+  assert.equal(bulk.waterAmountPaise, 36000);
   assert.equal(bulk.deliveryChargePaise, 40000);
-  assert.equal(bulk.orderTotalPaise, 86000);
+  assert.equal(bulk.orderTotalPaise, 76000);
 
   // 5. Advance payment / overpayment -> negative balance (credit)
-  assert.equal(calcBalance(22500, 30000), -7500);
+  assert.equal(calcBalance(20000, 30000), -10000);
 
   // 6. Multiple deliveries + multiple payments + refund adjustment
-  const totalBilled = 22500 + 16500 + 13500; // ₹525
+  const totalBilled = 20000 + 15000 + 12000; // ₹470
   const totalPaid = 10000 + 20000; // ₹300
-  const refundAdj = 2500; // ₹25 refund paid back to customer reduces credit
-  assert.equal(calcBalance(totalBilled, totalPaid, refundAdj), 25000);
+  const refundAdj = 2000; // ₹20 refund adjustment
+  assert.equal(calcBalance(totalBilled, totalPaid, refundAdj), 19000);
 
   // 7. Floating-point safety check (0.1 + 0.2)
   assert.equal(rupeesToPaise(0.1) + rupeesToPaise(0.2), 30);

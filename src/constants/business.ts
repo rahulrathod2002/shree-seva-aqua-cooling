@@ -9,10 +9,10 @@ export const BUSINESS_DEFAULTS: BusinessSettings = {
   businessName: 'Shree Seva Aqua Cooling',
   tagline: 'Pure Water... Healthier Life...',
   address: 'Panchal Nagar, Diggi Road, Omerga, Maharashtra, India',
-  phone: '+91 90000 00000',
-  whatsappPhone: '+919000000000',
+  phone: '+91 9767216506',
+  whatsappPhone: '+91 9767216506',
   email: 'shreeseva.aqua@gmail.com',
-  openingHours: '6:00 AM – 9:00 PM (All Days)',
+  openingHours: '7:00 AM – 8:00 PM (All Days)',
   serviceAvailable: true,
   holidayNotice: '',
   promotionalMessage:
