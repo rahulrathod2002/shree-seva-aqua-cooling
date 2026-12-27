@@ -26,7 +26,7 @@ export default function AdminBannersScreen() {
   const [banners, setBanners] = useState<BannerRecord[]>([]);
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
-  const [ctaLabel, setCtaLabel] = useState('Book Now');
+  const [ctaLabel, setCtaLabel] = useState('आता बुक करा');
   const [imageUrl, setImageUrl] = useState('');
   const [sortOrder, setSortOrder] = useState('1');
   const [busy, setBusy] = useState(false);

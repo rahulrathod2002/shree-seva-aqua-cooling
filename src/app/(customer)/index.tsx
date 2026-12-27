@@ -187,7 +187,10 @@ export default function CustomerHomeScreen() {
       <PromoCarousel
         banners={banners}
         onBannerPress={(b) => {
-          const isEvent = /event|function|festival/i.test(b.title);
+          const isEvent =
+            b.localAssetKey === 'events' ||
+            b.localAssetKey === 'festival' ||
+            /event|function|festival|कार्यक्रम|समारंभ|सण/i.test(b.title);
           router.push(
             isEvent
               ? { pathname: '/(customer)/book', params: { event: '1' } }

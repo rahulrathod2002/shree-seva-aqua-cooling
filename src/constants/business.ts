@@ -56,8 +56,8 @@ export const BUSINESS_DEFAULTS: BusinessSettings = {
 export const DEFAULT_BANNERS: BannerRecord[] = [
   {
     id: 'default-shree-hero',
-    title: 'Shree Seva Aqua Cooling',
-    subtitle: 'Pure Water... Healthier Life... — TDS Control, Ozone Treatment & Doorstep Delivery.',
+    title: 'श्री सेवा अ‍ॅक्वा कूलिंग',
+    subtitle: 'शुद्ध पाणी... निरोगी आयुष्य... — टीडीएस नियंत्रण, ओझोन प्रक्रिया व घरपोच सेवा.',
     localAssetKey: 'shree',
     sortOrder: 0,
     active: true,
@@ -65,9 +65,9 @@ export const DEFAULT_BANNERS: BannerRecord[] = [
   },
   {
     id: 'default-1',
-    title: 'Pure Drinking Water at Your Doorstep',
-    subtitle: 'TDS-controlled & ozonated chilled 20L water jars in Omerga.',
-    ctaLabel: 'Book Now',
+    title: 'शुद्ध पिण्याचे पाणी थेट तुमच्या दारी',
+    subtitle: 'उमरग्यात टीडीएस-नियंत्रित व ओझोन प्रक्रिया केलेले थंड २० लि. पाण्याचे जार.',
+    ctaLabel: 'आता बुक करा',
     localAssetKey: 'pure',
     sortOrder: 1,
     active: true,
@@ -75,9 +75,9 @@ export const DEFAULT_BANNERS: BannerRecord[] = [
   },
   {
     id: 'default-2',
-    title: 'Urgent Water Delivery Available',
-    subtitle: 'Fast doorstep delivery within 1.5 km. Outside radius confirmed by admin.',
-    ctaLabel: 'Order Urgent',
+    title: 'तातडीची पाणी घरपोच सेवा उपलब्ध',
+    subtitle: '१.५ किमी परिसरात जलद डिलिव्हरी. बाहेरील अंतरासाठी अ‍ॅडमिनची मंजुरी आवश्यक.',
+    ctaLabel: 'तातडीची ऑर्डर',
     localAssetKey: 'urgent',
     sortOrder: 2,
     active: true,
@@ -85,9 +85,9 @@ export const DEFAULT_BANNERS: BannerRecord[] = [
   },
   {
     id: 'default-3',
-    title: 'Bulk Water Supply for Functions & Events',
-    subtitle: 'Weddings, birthdays, religious gatherings & corporate events.',
-    ctaLabel: 'Event Booking',
+    title: 'कार्यक्रम व समारंभासाठी मोठ्या प्रमाणात पाणीपुरवठा',
+    subtitle: 'लग्नसमारंभ, वाढदिवस, धार्मिक कार्यक्रम व कॉर्पोरेट इव्हेंट्ससाठी विश्वासार्ह सेवा.',
+    ctaLabel: 'कार्यक्रम बुकिंग',
     localAssetKey: 'events',
     sortOrder: 3,
     active: true,
@@ -95,9 +95,9 @@ export const DEFAULT_BANNERS: BannerRecord[] = [
   },
   {
     id: 'default-4',
-    title: 'Festival & Special Occasion Bookings',
-    subtitle: 'Reliable chilled water jar supply for community celebrations.',
-    ctaLabel: 'Plan Ahead',
+    title: 'सण आणि विशेष प्रसंगांसाठी बुकिंग',
+    subtitle: 'सार्वजनिक व घरगुती उत्सवांसाठी वेळेवर थंड पाण्याच्या जारचा पुरवठा.',
+    ctaLabel: 'आगाऊ नियोजन',
     localAssetKey: 'festival',
     sortOrder: 4,
     active: true,
@@ -105,9 +105,9 @@ export const DEFAULT_BANNERS: BannerRecord[] = [
   },
   {
     id: 'default-5',
-    title: 'Book Your Water Jars One Day in Advance',
-    subtitle: 'Please inform us at least 24 hours before your event or function.',
-    ctaLabel: 'Schedule Now',
+    title: 'तुमचे पाण्याचे जार एक दिवस आधी बुक करा',
+    subtitle: 'वेळेवर पाणीपुरवठ्यासाठी कृपया कार्यक्रमाच्या किमान २४ तास आधी कळवा.',
+    ctaLabel: 'वेळ ठरवा',
     localAssetKey: 'advance',
     sortOrder: 5,
     active: true,
@@ -136,8 +136,8 @@ export const CACHE_KEYS = {
   THEME: '@ssac_theme_pref',
   SETTINGS: '@ssac_business_settings',
   SETTINGS_TS: '@ssac_business_settings_ts',
-  BANNERS: '@ssac_banners',
-  BANNERS_TS: '@ssac_banners_ts',
+  BANNERS: '@ssac_banners_v2',
+  BANNERS_TS: '@ssac_banners_ts_v2',
 } as const;
 
 export const CACHE_TTL_MS = {
