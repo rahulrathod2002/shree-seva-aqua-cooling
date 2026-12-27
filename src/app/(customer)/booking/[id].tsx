@@ -1,21 +1,25 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
+import { BookingTimeline } from '@/components/ui/BookingTimeline';
 import {
   BannerNotice,
   Card,
   Chip,
   ConfirmDialog,
   FormInput,
+  MetaRow,
   PrimaryButton,
   ScreenContainer,
   SectionHeader,
   SkeletonCard,
+  TagPill,
 } from '@/components/ui/primitives';
 import { BookingStatusBadge } from '@/components/ui/StatusBadge';
 import { DELIVERY_TYPE_LABELS } from '@/constants/business';
-import { Spacing, Typography } from '@/constants/theme';
+import { Radius, Spacing, Typography } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import {
   cancelPendingBookingByCustomer,
@@ -36,17 +40,14 @@ export default function CustomerBookingDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // Edit pending state
   const [editing, setEditing] = useState(false);
   const [editJars, setEditJars] = useState('');
   const [editAddress, setEditAddress] = useState('');
   const [editNotes, setEditNotes] = useState('');
 
-  // Cancel / delete dialogs
   const [cancelVisible, setCancelVisible] = useState(false);
   const [deleteVisible, setDeleteVisible] = useState(false);
 
-  // Post-confirmation modification/cancellation/complaint request
   const [reqType, setReqType] = useState<ModificationRequestType>('MODIFY');
   const [reqReason, setReqReason] = useState('');
   const [reqChanges, setReqChanges] = useState('');
@@ -164,7 +165,7 @@ export default function CustomerBookingDetailScreen() {
   if (loading) {
     return (
       <ScreenContainer edges={['bottom']} contentStyle={{ paddingTop: Spacing.lg }}>
-        <SkeletonCard height={140} />
+        <SkeletonCard height={180} />
         <SkeletonCard height={140} />
       </ScreenContainer>
     );
@@ -184,6 +185,7 @@ export default function CustomerBookingDetailScreen() {
     booking.status === 'ASSIGNED' ||
     booking.status === 'OUT_FOR_DELIVERY';
   const isDelivered = booking.status === 'DELIVERED';
+  const jars = booking.actualJarsDelivered ?? booking.jars;
 
   return (
     <ScreenContainer edges={['bottom']} contentStyle={{ paddingTop: Spacing.lg }}>
@@ -193,48 +195,87 @@ export default function CustomerBookingDetailScreen() {
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: Spacing.sm,
+            marginBottom: Spacing.md,
           }}>
-          <Text style={[Typography.micro, { color: colors.textMuted }]}>
-            {booking.bookingNumber}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={[Typography.micro, { color: colors.textMuted, fontWeight: '700' }]}>
+              {booking.bookingNumber}
+            </Text>
+            {booking.isEventBooking ? <TagPill label="EVENT" tone="purple" /> : null}
+          </View>
           <BookingStatusBadge status={booking.status} />
         </View>
-        <Text style={[Typography.title, { color: colors.text }]}>
-          {booking.actualJarsDelivered ?? booking.jars} Water Jar(s)
-        </Text>
-        <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
-          {DELIVERY_TYPE_LABELS[booking.deliveryType]} · {formatDateDisplay(booking.requiredDate)} (
-          {booking.preferredTimeSlot})
-        </Text>
-        <Text style={[Typography.body, { color: colors.text, marginTop: Spacing.sm }]}>
-          {booking.deliveryAddress}
-        </Text>
-        {booking.isEventBooking ? (
-          <Text style={[Typography.caption, { color: colors.purple, marginTop: 6 }]}>
-            Event: {booking.eventName}
-            {booking.isSpecialAdvanceRequest ? ' (Special <24h request)' : ''}
-          </Text>
-        ) : null}
-        {booking.specialInstructions ? (
-          <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 6 }]}>
-            Notes: {booking.specialInstructions}
-          </Text>
-        ) : null}
-        {booking.assignedDeliveryBoyName ? (
-          <Text style={[Typography.caption, { color: colors.info, marginTop: 6 }]}>
-            Delivery Partner: {booking.assignedDeliveryBoyName} ({booking.assignedDeliveryBoyCode})
-          </Text>
-        ) : null}
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
+          <View
+            style={{
+              width: 52,
+              height: 52,
+              borderRadius: Radius.lg,
+              backgroundColor: colors.primaryContainer,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <Ionicons name="water" size={26} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[Typography.title, { color: colors.text }]}>
+              {jars} Water {jars === 1 ? 'Jar' : 'Jars'}
+            </Text>
+            <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+              {DELIVERY_TYPE_LABELS[booking.deliveryType]}
+            </Text>
+          </View>
+        </View>
+
+        <BookingTimeline status={booking.status} />
+
+        <View style={{ gap: 8, marginTop: Spacing.lg }}>
+          <MetaRow
+            icon="calendar-outline"
+            tone="default"
+            text={`${formatDateDisplay(booking.requiredDate)} · ${booking.preferredTimeSlot}`}
+          />
+          <MetaRow icon="location-outline" tone="default" numberOfLines={3} text={booking.deliveryAddress} />
+          <MetaRow
+            icon="time-outline"
+            text={`Booked on ${formatDateTimeDisplay(booking.createdAt)}`}
+          />
+          {booking.deliveredAt ? (
+            <MetaRow
+              icon="checkmark-done-outline"
+              tone="success"
+              text={`Delivered on ${formatDateTimeDisplay(booking.deliveredAt)}`}
+            />
+          ) : null}
+          {booking.assignedDeliveryBoyName ? (
+            <MetaRow
+              icon="bicycle-outline"
+              tone="primary"
+              text={`Partner: ${booking.assignedDeliveryBoyName} (${booking.assignedDeliveryBoyCode})`}
+            />
+          ) : null}
+          {booking.isEventBooking ? (
+            <MetaRow
+              icon="sparkles-outline"
+              tone="default"
+              text={`Event: ${booking.eventName}${booking.isSpecialAdvanceRequest ? ' (Special <24h request)' : ''}`}
+            />
+          ) : null}
+          {booking.specialInstructions ? (
+            <MetaRow
+              icon="chatbubble-ellipses-outline"
+              numberOfLines={4}
+              text={booking.specialInstructions}
+            />
+          ) : null}
+        </View>
+
         {booking.rejectionReason ? (
-          <BannerNotice tone="danger" title="Rejection Reason" message={booking.rejectionReason} />
+          <View style={{ marginTop: Spacing.md }}>
+            <BannerNotice tone="danger" title="Rejection Reason" message={booking.rejectionReason} />
+          </View>
         ) : null}
-        <Text style={[Typography.micro, { color: colors.textMuted, marginTop: Spacing.sm }]}>
-          Booked on {formatDateTimeDisplay(booking.createdAt)}
-          {booking.deliveredAt
-            ? `\nDelivered on ${formatDateTimeDisplay(booking.deliveredAt)}`
-            : ''}
-        </Text>
       </Card>
 
       {booking.needsRateConfirmation ? (
@@ -245,16 +286,20 @@ export default function CustomerBookingDetailScreen() {
         />
       ) : null}
 
-      <SectionHeader title="Pricing Breakdown" />
+      <SectionHeader title="Payment Summary" />
       <Card style={{ gap: Spacing.sm, marginBottom: Spacing.md }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={[Typography.body, { color: colors.textSecondary }]}>Water Amount</Text>
+          <Text style={[Typography.body, { color: colors.textSecondary }]}>
+            Water Amount ({jars} × {formatINR(booking.jarPricePaise)})
+          </Text>
           <Text style={[Typography.bodyStrong, { color: colors.text }]}>
             {formatINR(booking.finalWaterAmountPaise ?? booking.waterAmountPaise)}
           </Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={[Typography.body, { color: colors.textSecondary }]}>Delivery Charge</Text>
+          <Text style={[Typography.body, { color: colors.textSecondary }]}>
+            Delivery Charge ({jars} × {formatINR(booking.deliveryRatePaise)})
+          </Text>
           <Text style={[Typography.bodyStrong, { color: colors.text }]}>
             {formatINR(booking.finalDeliveryChargePaise ?? booking.deliveryChargePaise)}
           </Text>
@@ -267,30 +312,32 @@ export default function CustomerBookingDetailScreen() {
             </Text>
           </View>
         ) : null}
-        <View style={{ height: 1, backgroundColor: colors.divider }} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View style={{ height: 1, backgroundColor: colors.divider, marginVertical: 2 }} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={[Typography.bodyStrong, { color: colors.text }]}>
             {isDelivered ? 'Final Total' : 'Estimated Total'}
           </Text>
-          <Text style={[Typography.heading, { color: colors.primary }]}>
+          <Text style={[Typography.title, { color: colors.primary }]}>
             {formatINR(booking.finalTotalPaise ?? booking.orderTotalPaise)}
           </Text>
         </View>
         {isDelivered ? (
-          <Text style={[Typography.micro, { color: booking.ledgerSynced ? colors.success : colors.warning }]}>
-            {booking.ledgerSynced
-              ? 'Finalized in your account ledger.'
-              : 'Delivery completed — awaiting admin ledger verification.'}
-          </Text>
+          <View style={{ marginTop: 2 }}>
+            <TagPill
+              label={
+                booking.ledgerSynced
+                  ? 'Finalized in your account ledger'
+                  : 'Awaiting admin ledger verification'
+              }
+              tone={booking.ledgerSynced ? 'success' : 'warning'}
+            />
+          </View>
         ) : null}
       </Card>
 
-      {/* Pending: Customer can directly edit/cancel/delete */}
       {isPending ? (
         <Card style={{ gap: Spacing.sm }}>
-          <Text style={[Typography.bodyStrong, { color: colors.text }]}>
-            Manage Pending Booking
-          </Text>
+          <Text style={[Typography.heading, { color: colors.text }]}>Manage Pending Booking</Text>
           {editing ? (
             <>
               <FormInput
@@ -333,32 +380,35 @@ export default function CustomerBookingDetailScreen() {
                 icon="create-outline"
                 onPress={() => setEditing(true)}
               />
-              <PrimaryButton
-                label="Cancel Booking"
-                variant="outline"
-                icon="close-circle-outline"
-                onPress={() => setCancelVisible(true)}
-              />
-              <PrimaryButton
-                label="Delete Pending Booking"
-                variant="danger"
-                icon="trash-outline"
-                onPress={() => setDeleteVisible(true)}
-              />
+              <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
+                <PrimaryButton
+                  label="Cancel"
+                  variant="outline"
+                  icon="close-circle-outline"
+                  onPress={() => setCancelVisible(true)}
+                  style={{ flex: 1 }}
+                />
+                <PrimaryButton
+                  label="Delete"
+                  variant="danger"
+                  icon="trash-outline"
+                  onPress={() => setDeleteVisible(true)}
+                  style={{ flex: 1 }}
+                />
+              </View>
             </View>
           )}
         </Card>
       ) : null}
 
-      {/* Confirmed / Delivered: Direct edit locked — submit request to Admin */}
       {isConfirmedOrActive || isDelivered ? (
         <Card style={{ gap: Spacing.sm }}>
           <BannerNotice
             tone="info"
             message={
               isDelivered
-                ? 'Delivered orders cannot be edited or deleted. You can raise a complaint or message the admin below.'
-                : 'Confirmed bookings cannot be edited or cancelled directly. Submit a request below for admin approval.'
+                ? 'Delivered orders cannot be edited or deleted. Raise a complaint or contact admin below.'
+                : 'Confirmed bookings cannot be edited or cancelled directly. Submit a request for admin approval.'
             }
           />
           {reqSent ? (

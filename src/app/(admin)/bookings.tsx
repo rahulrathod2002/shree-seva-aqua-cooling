@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -8,11 +9,17 @@ import {
   Chip,
   EmptyState,
   FormInput,
+  MetaRow,
+  PageHeader,
   PrimaryButton,
   ScreenContainer,
   SkeletonCard,
+  TagPill,
 } from '@/components/ui/primitives';
-import { BookingStatusBadge } from '@/components/ui/StatusBadge';
+import {
+  BookingStatusBadge,
+  getBookingAccentColor,
+} from '@/components/ui/StatusBadge';
 import { Spacing, Typography } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { getAllBookingsPage } from '@/services/firestoreRepo';
@@ -36,9 +43,7 @@ export default function AdminBookingsScreen() {
   const params = useLocalSearchParams<{ status?: string; event?: string }>();
 
   const initialFilter: BookingStatus | 'ALL' | 'EVENTS' =
-    params.event === '1'
-      ? 'EVENTS'
-      : (params.status as BookingStatus) || 'ALL';
+    params.event === '1' ? 'EVENTS' : (params.status as BookingStatus) || 'ALL';
 
   const [filter, setFilter] = useState<BookingStatus | 'ALL' | 'EVENTS'>(initialFilter);
   const [search, setSearch] = useState('');
@@ -119,14 +124,20 @@ export default function AdminBookingsScreen() {
           refreshing={refreshing}
           onRefresh={() => {
             setRefreshing(true);
-            loadFirst(filter);
+            void loadFirst(filter);
           }}
           tintColor={colors.primary}
         />
       }>
-      <Text style={[Typography.title, { color: colors.text, marginBottom: Spacing.sm }]}>
-        Manage Bookings
-      </Text>
+      <PageHeader
+        eyebrow="Operations"
+        title="Manage Bookings"
+        subtitle={
+          loading
+            ? 'Fetching bookings…'
+            : `${filtered.length} result${filtered.length === 1 ? '' : 's'}${filter !== 'ALL' ? ` · ${filter}` : ''}`
+        }
+      />
 
       <FormInput
         label=""
@@ -134,14 +145,14 @@ export default function AdminBookingsScreen() {
         leftIcon="search-outline"
         value={search}
         onChangeText={setSearch}
-        containerStyle={{ marginBottom: Spacing.sm }}
+        containerStyle={{ marginBottom: Spacing.sm, marginTop: -8 }}
       />
 
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         style={{ marginBottom: Spacing.md }}
-        contentContainerStyle={{ gap: Spacing.sm }}>
+        contentContainerStyle={{ gap: Spacing.sm, paddingRight: Spacing.md }}>
         {STATUS_FILTERS.map((f) => (
           <Chip
             key={f.key}
@@ -153,11 +164,11 @@ export default function AdminBookingsScreen() {
       </ScrollView>
 
       {loading ? (
-        <>
-          <SkeletonCard height={106} />
-          <SkeletonCard height={106} />
-          <SkeletonCard height={106} />
-        </>
+        <View style={{ gap: Spacing.xs }}>
+          <SkeletonCard height={126} />
+          <SkeletonCard height={126} />
+          <SkeletonCard height={126} />
+        </View>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon="receipt-outline"
@@ -165,65 +176,87 @@ export default function AdminBookingsScreen() {
           message="Try a different status filter or search query."
         />
       ) : (
-        <View style={{ gap: Spacing.sm }}>
-          {filtered.map((bk) => (
-            <Card
-              key={bk.id}
-              onPress={() =>
-                router.push({ pathname: '/(admin)/booking/[id]', params: { id: bk.id } })
-              }
-              style={{ padding: Spacing.md }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={[Typography.micro, { color: colors.textMuted }]}>
-                  {bk.bookingNumber}
-                  {bk.isEventBooking ? ' · EVENT' : ''}
-                  {bk.needsRateConfirmation ? ' · RATE CHECK' : ''}
-                </Text>
-                <BookingStatusBadge status={bk.status} />
-              </View>
-              <Text style={[Typography.bodyStrong, { color: colors.text, marginTop: 4 }]}>
-                {bk.customerName} · {bk.actualJarsDelivered ?? bk.jars} jar(s)
-              </Text>
-              <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
-                {bk.customerPhone} · {formatDateDisplay(bk.requiredDate)} · Booked{' '}
-                {bk.bookedTimeAMPM || formatTimeAMPM(bk.createdAt)}
-                {bk.deliveredAt
-                  ? ` · Delivered ${bk.deliveredTimeAMPM || formatTimeAMPM(bk.deliveredAt)}`
-                  : ''}
-              </Text>
-              <View
+        <View style={{ gap: Spacing.md }}>
+          {filtered.map((bk) => {
+            const accent = getBookingAccentColor(bk.status, colors);
+            const jars = bk.actualJarsDelivered ?? bk.jars;
+            return (
+              <Card
+                key={bk.id}
+                onPress={() =>
+                  router.push({ pathname: '/(admin)/booking/[id]', params: { id: bk.id } })
+                }
                 style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  marginTop: Spacing.sm,
-                  paddingTop: Spacing.sm,
-                  borderTopWidth: 1,
-                  borderTopColor: colors.divider,
+                  padding: Spacing.md,
+                  borderLeftWidth: 4,
+                  borderLeftColor: accent,
+                  gap: Spacing.sm,
                 }}>
-                <Text
-                  style={[
-                    Typography.micro,
-                    {
-                      color:
-                        bk.status === 'DELIVERED' && !bk.ledgerSynced
-                          ? colors.warning
-                          : colors.textMuted,
-                    },
-                  ]}>
-                  {bk.status === 'DELIVERED'
-                    ? bk.ledgerSynced
-                      ? 'Ledger Finalized'
-                      : 'Needs Finalization'
-                    : bk.assignedDeliveryBoyName
-                      ? `Assigned: ${bk.assignedDeliveryBoyName}`
-                      : bk.deliveryType}
-                </Text>
-                <Text style={[Typography.bodyStrong, { color: colors.primary }]}>
-                  {formatINR(bk.finalTotalPaise ?? bk.orderTotalPaise)}
-                </Text>
-              </View>
-            </Card>
-          ))}
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.sm }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', flex: 1 }}>
+                    <Text style={[Typography.micro, { color: colors.textMuted, fontWeight: '700' }]}>
+                      {bk.bookingNumber}
+                    </Text>
+                    {bk.isEventBooking ? <TagPill label="EVENT" tone="purple" /> : null}
+                    {bk.needsRateConfirmation ? <TagPill label="RATE CHECK" tone="warning" /> : null}
+                  </View>
+                  <BookingStatusBadge status={bk.status} />
+                </View>
+
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: Spacing.sm }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[Typography.heading, { color: colors.text }]}>
+                      {bk.customerName}
+                    </Text>
+                    <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
+                      {jars} {jars === 1 ? 'jar' : 'jars'} · {bk.deliveryType}
+                    </Text>
+                  </View>
+                  <Text style={[Typography.heading, { color: colors.primary }]}>
+                    {formatINR(bk.finalTotalPaise ?? bk.orderTotalPaise)}
+                  </Text>
+                </View>
+
+                <View style={{ gap: 4 }}>
+                  <MetaRow icon="call-outline" text={bk.customerPhone} />
+                  <MetaRow
+                    icon="calendar-outline"
+                    text={`${formatDateDisplay(bk.requiredDate)} · ${bk.preferredTimeSlot}`}
+                  />
+                  <MetaRow
+                    icon="time-outline"
+                    text={
+                      bk.deliveredAt
+                        ? `Booked ${bk.bookedTimeAMPM || formatTimeAMPM(bk.createdAt)} · Delivered ${bk.deliveredTimeAMPM || formatTimeAMPM(bk.deliveredAt)}`
+                        : `Booked at ${bk.bookedTimeAMPM || formatTimeAMPM(bk.createdAt)}`
+                    }
+                  />
+                </View>
+
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    paddingTop: Spacing.xs,
+                    borderTopWidth: 1,
+                    borderTopColor: colors.divider,
+                  }}>
+                  {bk.status === 'DELIVERED' ? (
+                    <TagPill
+                      label={bk.ledgerSynced ? 'Ledger Finalized' : 'Needs Finalization'}
+                      tone={bk.ledgerSynced ? 'success' : 'warning'}
+                    />
+                  ) : bk.assignedDeliveryBoyName ? (
+                    <TagPill label={`Partner: ${bk.assignedDeliveryBoyName}`} tone="info" />
+                  ) : (
+                    <TagPill label="Unassigned" tone="neutral" />
+                  )}
+                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                </View>
+              </Card>
+            );
+          })}
 
           {hasMore ? (
             <PrimaryButton

@@ -9,9 +9,12 @@ import {
   Card,
   Chip,
   EmptyState,
+  MetaRow,
+  PageHeader,
   PrimaryButton,
   ScreenContainer,
   SkeletonCard,
+  TagPill,
 } from '@/components/ui/primitives';
 import { Radius, Spacing, Typography } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
@@ -127,9 +130,11 @@ export default function BalanceLedgerScreen() {
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
       }>
-      <Text style={[Typography.title, { color: colors.text, marginBottom: Spacing.md }]}>
-        Account Ledger
-      </Text>
+      <PageHeader
+        eyebrow="Financials"
+        title="Account Ledger"
+        subtitle="Consolidated charges, payments & deliveries"
+      />
 
       <LinearGradient
         colors={
@@ -210,17 +215,23 @@ export default function BalanceLedgerScreen() {
             message="Finalized deliveries and recorded payments appear here."
           />
         ) : (
-          <View style={{ gap: Spacing.sm }}>
+          <View style={{ gap: Spacing.md }}>
             {ledger.map((e) => {
               const isCredit = e.direction === 'CREDIT';
               return (
-                <Card key={e.id} style={{ padding: Spacing.md }}>
+                <Card
+                  key={e.id}
+                  style={{
+                    padding: Spacing.md,
+                    borderLeftWidth: 4,
+                    borderLeftColor: isCredit ? colors.success : colors.danger,
+                  }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
                     <View
                       style={{
-                        width: 38,
-                        height: 38,
-                        borderRadius: 19,
+                        width: 40,
+                        height: 40,
+                        borderRadius: 20,
                         backgroundColor: isCredit ? colors.successBg : colors.dangerBg,
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -231,18 +242,18 @@ export default function BalanceLedgerScreen() {
                         color={isCredit ? colors.success : colors.danger}
                       />
                     </View>
-                    <View style={{ flex: 1 }}>
+                    <View style={{ flex: 1, gap: 2 }}>
                       <Text style={[Typography.bodyStrong, { color: colors.text }]}>
                         {e.description}
                       </Text>
-                      <Text style={[Typography.micro, { color: colors.textMuted }]}>
-                        {formatDateTimeDisplay(e.occurredAt)}
-                        {e.method ? ` · ${e.method}` : ''}
-                      </Text>
+                      <MetaRow
+                        icon="time-outline"
+                        text={`${formatDateTimeDisplay(e.occurredAt)}${e.method ? ` · ${e.method}` : ''}`}
+                      />
                     </View>
                     <Text
                       style={[
-                        Typography.bodyStrong,
+                        Typography.heading,
                         { color: isCredit ? colors.success : colors.danger },
                       ]}>
                       {isCredit ? '-' : '+'}
@@ -311,28 +322,35 @@ export default function BalanceLedgerScreen() {
           message="Completed water jar deliveries appear here."
         />
       ) : (
-        <View style={{ gap: Spacing.sm }}>
+        <View style={{ gap: Spacing.md }}>
           {deliveries.map((d) => (
-            <Card key={d.bookingId} style={{ padding: Spacing.md }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Card
+              key={d.bookingId}
+              style={{
+                padding: Spacing.md,
+                borderLeftWidth: 4,
+                borderLeftColor: d.verifiedByAdmin ? colors.success : colors.warning,
+                gap: 5,
+              }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text style={[Typography.bodyStrong, { color: colors.text }]}>
                   {d.actualJarsDelivered} jar(s) delivered
                 </Text>
-                <Text
-                  style={[
-                    Typography.micro,
-                    { color: d.verifiedByAdmin ? colors.success : colors.warning },
-                  ]}>
-                  {d.verifiedByAdmin ? 'Finalized' : 'Verifying'}
-                </Text>
+                <TagPill
+                  label={d.verifiedByAdmin ? 'Finalized' : 'Verifying'}
+                  tone={d.verifiedByAdmin ? 'success' : 'warning'}
+                />
               </View>
-              <Text style={[Typography.micro, { color: colors.textMuted, marginTop: 2 }]}>
-                {d.bookingNumber} · {formatDateTimeDisplay(d.deliveredAt)}
-              </Text>
+              <MetaRow
+                icon="time-outline"
+                text={`${d.bookingNumber} · ${formatDateTimeDisplay(d.deliveredAt)}`}
+              />
               {d.collectionReportedPaise > 0 ? (
-                <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 4 }]}>
-                  Collection reported: {formatINR(d.collectionReportedPaise)} ({d.collectionMethod || 'CASH'})
-                </Text>
+                <MetaRow
+                  icon="cash-outline"
+                  tone="success"
+                  text={`Collection reported: ${formatINR(d.collectionReportedPaise)} (${d.collectionMethod || 'CASH'})`}
+                />
               ) : null}
             </Card>
           ))}

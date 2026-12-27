@@ -487,6 +487,116 @@ export function ConfirmDialog({
   );
 }
 
+export function PageHeader({
+  eyebrow,
+  title,
+  subtitle,
+  rightSlot,
+}: {
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  rightSlot?: React.ReactNode;
+}) {
+  const { colors } = useAppTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: Spacing.md,
+        gap: Spacing.sm,
+      }}>
+      <View style={{ flex: 1 }}>
+        {eyebrow ? (
+          <Text
+            style={[
+              Typography.micro,
+              { color: colors.primary, fontWeight: '800', letterSpacing: 0.6, marginBottom: 2 },
+            ]}>
+            {eyebrow.toUpperCase()}
+          </Text>
+        ) : null}
+        <Text style={[Typography.title, { color: colors.text }]}>{title}</Text>
+        {subtitle ? (
+          <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {rightSlot}
+    </View>
+  );
+}
+
+export function MetaRow({
+  icon,
+  text,
+  tone = 'muted',
+  numberOfLines = 1,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  text: string;
+  tone?: 'muted' | 'default' | 'primary' | 'warning' | 'success';
+  numberOfLines?: number;
+}) {
+  const { colors } = useAppTheme();
+  const color =
+    tone === 'primary'
+      ? colors.primary
+      : tone === 'warning'
+        ? colors.warning
+        : tone === 'success'
+          ? colors.success
+          : tone === 'default'
+            ? colors.text
+            : colors.textSecondary;
+
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <Ionicons name={icon} size={14} color={tone === 'muted' ? colors.textMuted : color} />
+      <Text numberOfLines={numberOfLines} style={[Typography.caption, { color, flex: 1 }]}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+export function TagPill({
+  label,
+  tone = 'info',
+}: {
+  label: string;
+  tone?: 'info' | 'warning' | 'success' | 'danger' | 'purple' | 'neutral';
+}) {
+  const { colors } = useAppTheme();
+  const palette =
+    tone === 'warning'
+      ? { bg: colors.warningBg, fg: colors.warning }
+      : tone === 'success'
+        ? { bg: colors.successBg, fg: colors.success }
+        : tone === 'danger'
+          ? { bg: colors.dangerBg, fg: colors.danger }
+          : tone === 'purple'
+            ? { bg: colors.purpleBg, fg: colors.purple }
+            : tone === 'neutral'
+              ? { bg: colors.surfaceMuted, fg: colors.textSecondary }
+              : { bg: colors.infoBg, fg: colors.info };
+
+  return (
+    <View
+      style={{
+        backgroundColor: palette.bg,
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: Radius.pill,
+      }}>
+      <Text style={[Typography.micro, { color: palette.fg, fontWeight: '700' }]}>{label}</Text>
+    </View>
+  );
+}
+
 export function ThemeToggleButton() {
   const { colors, isDark, preference, cycleTheme } = useAppTheme();
   const iconName =

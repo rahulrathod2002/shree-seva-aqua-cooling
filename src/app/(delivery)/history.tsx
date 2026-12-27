@@ -4,8 +4,11 @@ import { RefreshControl, Text, View } from 'react-native';
 import {
   Card,
   EmptyState,
+  MetaRow,
+  PageHeader,
   ScreenContainer,
   SkeletonCard,
+  TagPill,
 } from '@/components/ui/primitives';
 import { BookingStatusBadge } from '@/components/ui/StatusBadge';
 import { Spacing, Typography } from '@/constants/theme';
@@ -13,7 +16,7 @@ import { useAppTheme } from '@/hooks/use-theme';
 import { getDeliveryBoyBookings } from '@/services/firestoreRepo';
 import { useAuthStore } from '@/stores/authStore';
 import type { BookingRecord } from '@/types/models';
-import { formatDateTimeDisplay } from '@/utils/date';
+import { formatDateTimeDisplay, formatTimeAMPM } from '@/utils/date';
 import { formatINR } from '@/utils/money';
 
 export default function DeliveryHistoryScreen() {
@@ -24,19 +27,23 @@ export default function DeliveryHistoryScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  const uid = profile?.uid;
   const load = useCallback(async () => {
-    if (!profile?.uid) return;
+    if (!uid) return;
     try {
-      const list = await getDeliveryBoyBookings(profile.uid, 40);
+      const list = await getDeliveryBoyBookings(uid, 40);
       setItems(list.filter((b) => b.status === 'DELIVERED'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [profile?.uid]);
+  }, [uid]);
 
   useEffect(() => {
-    load();
+    const timer = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [load]);
 
   return (
@@ -47,49 +54,71 @@ export default function DeliveryHistoryScreen() {
           refreshing={refreshing}
           onRefresh={() => {
             setRefreshing(true);
-            load();
+            void load();
           }}
           tintColor={colors.primary}
         />
       }>
-      <Text style={[Typography.title, { color: colors.text, marginBottom: Spacing.md }]}>
-        Delivery History
-      </Text>
+      <PageHeader
+        eyebrow="Completed"
+        title="Delivery History"
+        subtitle={`${items.length} completed deliver${items.length === 1 ? 'y' : 'ies'}`}
+      />
 
       {loading ? (
-        <>
-          <SkeletonCard height={92} />
-          <SkeletonCard height={92} />
-        </>
+        <View style={{ gap: Spacing.xs }}>
+          <SkeletonCard height={106} />
+          <SkeletonCard height={106} />
+        </View>
       ) : items.length === 0 ? (
         <EmptyState
           icon="checkmark-done-outline"
           title="No Completed Deliveries"
-          message="Deliveries you complete will appear here."
+          message="Deliveries you complete will appear here with exact AM/PM timestamps."
         />
       ) : (
-        <View style={{ gap: Spacing.sm }}>
-          {items.map((bk) => (
-            <Card key={bk.id} style={{ padding: Spacing.md }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={[Typography.micro, { color: colors.textMuted }]}>
-                  {bk.bookingNumber}
-                </Text>
-                <BookingStatusBadge status={bk.status} />
-              </View>
-              <Text style={[Typography.bodyStrong, { color: colors.text, marginTop: 4 }]}>
-                {bk.customerName} · {bk.actualJarsDelivered ?? bk.jars} jar(s)
-              </Text>
-              <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-                {bk.deliveredAt
-                  ? `${formatDateTimeDisplay(bk.deliveredAt)}${bk.deliveredTimeAMPM ? ` (${bk.deliveredTimeAMPM})` : ''}`
-                  : bk.requiredDate}
-                {bk.collectionReportedPaise
-                  ? ` · Collected ${formatINR(bk.collectionReportedPaise)}`
-                  : ''}
-              </Text>
-            </Card>
-          ))}
+        <View style={{ gap: Spacing.md }}>
+          {items.map((bk) => {
+            const jars = bk.actualJarsDelivered ?? bk.jars;
+            return (
+              <Card
+                key={bk.id}
+                style={{
+                  padding: Spacing.md,
+                  borderLeftWidth: 4,
+                  borderLeftColor: colors.success,
+                  gap: Spacing.xs,
+                }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={[Typography.micro, { color: colors.textMuted, fontWeight: '700' }]}>
+                    {bk.bookingNumber}
+                  </Text>
+                  <BookingStatusBadge status={bk.status} />
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 }}>
+                  <Text style={[Typography.heading, { color: colors.text }]}>
+                    {bk.customerName}
+                  </Text>
+                  <TagPill label={`${jars} ${jars === 1 ? 'jar' : 'jars'}`} tone="success" />
+                </View>
+                <MetaRow
+                  icon="time-outline"
+                  text={
+                    bk.deliveredAt
+                      ? `Delivered ${formatDateTimeDisplay(bk.deliveredAt)}${bk.deliveredTimeAMPM ? ` (${bk.deliveredTimeAMPM})` : ''}`
+                      : `Booked ${bk.bookedTimeAMPM || formatTimeAMPM(bk.createdAt)}`
+                  }
+                />
+                {bk.collectionReportedPaise ? (
+                  <MetaRow
+                    icon="cash-outline"
+                    tone="success"
+                    text={`Collected ${formatINR(bk.collectionReportedPaise)} (${bk.collectionMethod || 'CASH'})`}
+                  />
+                ) : null}
+              </Card>
+            );
+          })}
         </View>
       )}
     </ScreenContainer>

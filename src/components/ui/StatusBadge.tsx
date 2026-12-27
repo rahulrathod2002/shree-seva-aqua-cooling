@@ -1,9 +1,26 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 
+import type { AppColors } from '@/constants/theme';
 import { Radius, Spacing, Typography } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import type { AvailabilityStatus, BookingStatus } from '@/types/models';
+
+export function getBookingAccentColor(status: BookingStatus, colors: AppColors): string {
+  switch (status) {
+    case 'DELIVERED':
+      return colors.success;
+    case 'CONFIRMED':
+    case 'ASSIGNED':
+      return colors.info;
+    case 'OUT_FOR_DELIVERY':
+      return colors.purple;
+    case 'PENDING':
+      return colors.warning;
+    default:
+      return colors.danger;
+  }
+}
 
 const BOOKING_LABELS: Record<BookingStatus, string> = {
   PENDING: 'Pending',
