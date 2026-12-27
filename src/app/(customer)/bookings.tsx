@@ -6,10 +6,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 
 import {
   Card,
-  Chip,
   EmptyState,
-  MetaRow,
-  PageHeader,
   PrimaryButton,
   ScreenContainer,
   SkeletonCard,
@@ -55,7 +52,7 @@ export default function MyBookingsScreen() {
     async (activeFilter: BookingStatus | 'ALL') => {
       if (!uid) return;
       try {
-        const page = await getCustomerBookingsPage(uid, 15, null, activeFilter);
+        const page = await getCustomerBookingsPage(uid, 20, null, activeFilter);
         setItems(page.items);
         setLastDoc(page.lastDoc);
         setHasMore(page.hasMore);
@@ -81,7 +78,7 @@ export default function MyBookingsScreen() {
     if (!profile?.uid || !lastDoc || loadingMore) return;
     setLoadingMore(true);
     try {
-      const page = await getCustomerBookingsPage(profile.uid, 15, lastDoc, filter);
+      const page = await getCustomerBookingsPage(profile.uid, 20, lastDoc, filter);
       setItems((prev) => [...prev, ...page.items]);
       setLastDoc(page.lastDoc);
       setHasMore(page.hasMore);
@@ -92,7 +89,7 @@ export default function MyBookingsScreen() {
 
   return (
     <ScreenContainer
-      contentStyle={{ paddingTop: Spacing.md }}
+      contentStyle={{ paddingTop: Spacing.sm, paddingHorizontal: Spacing.md }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -103,55 +100,84 @@ export default function MyBookingsScreen() {
           tintColor={colors.primary}
         />
       }>
-      <PageHeader
-        eyebrow="Order History"
-        title="My Bookings"
-        subtitle={
-          loading
-            ? 'Loading your orders…'
-            : `${items.length} order${items.length === 1 ? '' : 's'} shown`
-        }
-        rightSlot={
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/(customer)/book')}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 4,
-              backgroundColor: colors.primary,
-              paddingHorizontal: 14,
-              paddingVertical: 9,
-              borderRadius: Radius.pill,
-            }}>
-            <Ionicons name="add" size={16} color="#FFFFFF" />
-            <Text style={[Typography.caption, { color: '#FFFFFF', fontWeight: '700' }]}>
-              Book
-            </Text>
-          </Pressable>
-        }
-      />
+      {/* Compact Header */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: Spacing.sm,
+        }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
+          <Text style={[Typography.title, { color: colors.text }]}>My Bookings</Text>
+          {!loading ? (
+            <View
+              style={{
+                backgroundColor: colors.primaryContainer,
+                paddingHorizontal: 8,
+                paddingVertical: 2,
+                borderRadius: Radius.pill,
+              }}>
+              <Text style={[Typography.micro, { color: colors.primary }]}>{items.length}</Text>
+            </View>
+          ) : null}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/(customer)/book')}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 3,
+            backgroundColor: colors.primary,
+            paddingHorizontal: 12,
+            paddingVertical: 7,
+            borderRadius: Radius.pill,
+          }}>
+          <Ionicons name="add" size={16} color="#FFFFFF" />
+          <Text style={[Typography.caption, { color: '#FFFFFF', fontWeight: '700' }]}>Book</Text>
+        </Pressable>
+      </View>
 
+      {/* Compact Filter Bar */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ marginBottom: Spacing.md }}
-        contentContainerStyle={{ gap: Spacing.sm, paddingRight: Spacing.md }}>
-        {FILTERS.map((f) => (
-          <Chip
-            key={f.key}
-            label={f.label}
-            selected={filter === f.key}
-            onPress={() => setFilter(f.key)}
-          />
-        ))}
+        style={{ marginBottom: Spacing.sm }}
+        contentContainerStyle={{ gap: 6, paddingRight: Spacing.sm }}>
+        {FILTERS.map((f) => {
+          const selected = filter === f.key;
+          return (
+            <Pressable
+              key={f.key}
+              accessibilityRole="button"
+              onPress={() => setFilter(f.key)}
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                borderRadius: Radius.pill,
+                backgroundColor: selected ? colors.primary : colors.surface,
+                borderWidth: 1,
+                borderColor: selected ? colors.primary : colors.border,
+              }}>
+              <Text
+                style={[
+                  Typography.micro,
+                  { color: selected ? '#FFFFFF' : colors.textSecondary, fontWeight: '700' },
+                ]}>
+                {f.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
 
       {loading ? (
-        <View style={{ gap: Spacing.xs }}>
-          <SkeletonCard height={124} />
-          <SkeletonCard height={124} />
-          <SkeletonCard height={124} />
+        <View style={{ gap: 2 }}>
+          <SkeletonCard height={78} />
+          <SkeletonCard height={78} />
+          <SkeletonCard height={78} />
+          <SkeletonCard height={78} />
         </View>
       ) : items.length === 0 ? (
         <EmptyState
@@ -166,10 +192,14 @@ export default function MyBookingsScreen() {
           onAction={() => router.push('/(customer)/book')}
         />
       ) : (
-        <View style={{ gap: Spacing.md }}>
+        <View style={{ gap: Spacing.sm }}>
           {items.map((bk) => {
             const accent = getBookingAccentColor(bk.status, colors);
             const jars = bk.actualJarsDelivered ?? bk.jars;
+            const timeText = bk.deliveredAt
+              ? `Del ${bk.deliveredTimeAMPM || formatTimeAMPM(bk.deliveredAt)}`
+              : bk.bookedTimeAMPM || formatTimeAMPM(bk.createdAt);
+
             return (
               <Card
                 key={bk.id}
@@ -177,13 +207,16 @@ export default function MyBookingsScreen() {
                   router.push({ pathname: '/(customer)/booking/[id]', params: { id: bk.id } })
                 }
                 style={{
-                  padding: Spacing.md,
-                  borderLeftWidth: 4,
+                  paddingVertical: 10,
+                  paddingHorizontal: 12,
+                  borderRadius: Radius.md,
+                  borderLeftWidth: 3.5,
                   borderLeftColor: accent,
-                  gap: Spacing.sm,
+                  gap: 6,
                 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.sm }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', flex: 1 }}>
+                {/* Row 1: ID + Badges + Status */}
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1, flexWrap: 'wrap' }}>
                     <Text style={[Typography.micro, { color: colors.textMuted, fontWeight: '700' }]}>
                       {bk.bookingNumber}
                     </Text>
@@ -193,81 +226,51 @@ export default function MyBookingsScreen() {
                   <BookingStatusBadge status={bk.status} />
                 </View>
 
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
+                {/* Row 2: Jars + Type + Total */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <View
                     style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: Radius.md,
+                      width: 30,
+                      height: 30,
+                      borderRadius: Radius.sm,
                       backgroundColor: colors.primaryContainer,
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}>
-                    <Ionicons name="water" size={22} color={colors.primary} />
+                    <Ionicons name="water" size={16} color={colors.primary} />
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[Typography.heading, { color: colors.text }]}>
-                      {jars} {jars === 1 ? 'Jar' : 'Jars'}
+                  <Text
+                    numberOfLines={1}
+                    style={[Typography.bodyStrong, { color: colors.text, flex: 1 }]}>
+                    {jars} {jars === 1 ? 'Jar' : 'Jars'}{' '}
+                    <Text style={{ color: colors.textSecondary, fontWeight: '500', fontSize: 12 }}>
+                      · {DELIVERY_TYPE_LABELS[bk.deliveryType]}
                     </Text>
-                    <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-                      {DELIVERY_TYPE_LABELS[bk.deliveryType]}
-                    </Text>
-                  </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={[Typography.heading, { color: colors.primary }]}>
-                      {formatINR(bk.finalTotalPaise ?? bk.orderTotalPaise)}
-                    </Text>
-                    <Text style={[Typography.micro, { color: colors.textMuted }]}>
-                      {bk.status === 'DELIVERED' ? 'Final' : 'Estimated'}
-                    </Text>
-                  </View>
+                  </Text>
+                  <Text style={[Typography.subheading, { color: colors.primary, fontWeight: '800' }]}>
+                    {formatINR(bk.finalTotalPaise ?? bk.orderTotalPaise)}
+                  </Text>
                 </View>
 
-                <View style={{ gap: 5, paddingTop: Spacing.xs }}>
-                  <MetaRow
-                    icon="calendar-outline"
-                    text={`${formatDateDisplay(bk.requiredDate)} · ${bk.preferredTimeSlot}`}
-                  />
-                  <MetaRow
-                    icon="time-outline"
-                    text={
-                      bk.deliveredAt
-                        ? `Booked ${bk.bookedTimeAMPM || formatTimeAMPM(bk.createdAt)} · Delivered ${bk.deliveredTimeAMPM || formatTimeAMPM(bk.deliveredAt)}`
-                        : `Booked at ${bk.bookedTimeAMPM || formatTimeAMPM(bk.createdAt)}`
-                    }
-                  />
-                  <MetaRow icon="location-outline" text={bk.deliveryAddress} />
-                </View>
-
-                {bk.needsRateConfirmation ? (
-                  <View
-                    style={{
-                      paddingTop: Spacing.xs,
-                      borderTopWidth: 1,
-                      borderTopColor: colors.divider,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}>
-                    <TagPill label="Rate pending admin check" tone="warning" />
-                    <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-                  </View>
-                ) : (
-                  <View
-                    style={{
-                      paddingTop: Spacing.xs,
-                      borderTopWidth: 1,
-                      borderTopColor: colors.divider,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}>
-                    <Text style={[Typography.micro, { color: colors.textMuted }]}>
-                      Tap to view details & status timeline
+                {/* Row 3: Compact Date / Time / Chevron */}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 6,
+                  }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 }}>
+                    <Ionicons name="calendar-outline" size={12} color={colors.textMuted} />
+                    <Text numberOfLines={1} style={[Typography.micro, { color: colors.textSecondary }]}>
+                      {formatDateDisplay(bk.requiredDate)} · {bk.preferredTimeSlot} · {timeText}
                     </Text>
-                    <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
                   </View>
-                )}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    {bk.needsRateConfirmation ? <TagPill label="Rate Check" tone="warning" /> : null}
+                    <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+                  </View>
+                </View>
               </Card>
             );
           })}
@@ -276,8 +279,10 @@ export default function MyBookingsScreen() {
             <PrimaryButton
               label="Load Older Bookings"
               variant="secondary"
+              size="sm"
               loading={loadingMore}
               onPress={loadMore}
+              style={{ marginTop: 4 }}
             />
           ) : null}
         </View>

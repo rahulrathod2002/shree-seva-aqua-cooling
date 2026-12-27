@@ -2,15 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import {
   Card,
-  Chip,
   EmptyState,
   FormInput,
-  MetaRow,
-  PageHeader,
   PrimaryButton,
   ScreenContainer,
   SkeletonCard,
@@ -20,7 +17,7 @@ import {
   BookingStatusBadge,
   getBookingAccentColor,
 } from '@/components/ui/StatusBadge';
-import { Spacing, Typography } from '@/constants/theme';
+import { Radius, Spacing, Typography } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { getAllBookingsPage } from '@/services/firestoreRepo';
 import type { BookingRecord, BookingStatus } from '@/types/models';
@@ -34,7 +31,7 @@ const STATUS_FILTERS: { key: BookingStatus | 'ALL' | 'EVENTS'; label: string }[]
   { key: 'ASSIGNED', label: 'Assigned' },
   { key: 'OUT_FOR_DELIVERY', label: 'Out' },
   { key: 'DELIVERED', label: 'Delivered' },
-  { key: 'EVENTS', label: 'Events/Bulk' },
+  { key: 'EVENTS', label: 'Events' },
   { key: 'CANCELLED', label: 'Cancelled' },
 ];
 
@@ -65,7 +62,7 @@ export default function AdminBookingsScreen() {
   const loadFirst = useCallback(async (f: BookingStatus | 'ALL' | 'EVENTS') => {
     try {
       const page = await getAllBookingsPage({
-        pageSize: 25,
+        pageSize: 30,
         status: f === 'EVENTS' ? 'ALL' : f,
         eventOnly: f === 'EVENTS',
       });
@@ -91,7 +88,7 @@ export default function AdminBookingsScreen() {
     setLoadingMore(true);
     try {
       const page = await getAllBookingsPage({
-        pageSize: 25,
+        pageSize: 30,
         lastDoc,
         status: filter === 'EVENTS' ? 'ALL' : filter,
         eventOnly: filter === 'EVENTS',
@@ -118,7 +115,7 @@ export default function AdminBookingsScreen() {
 
   return (
     <ScreenContainer
-      contentStyle={{ paddingTop: Spacing.md }}
+      contentStyle={{ paddingTop: Spacing.sm, paddingHorizontal: Spacing.md }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -129,45 +126,74 @@ export default function AdminBookingsScreen() {
           tintColor={colors.primary}
         />
       }>
-      <PageHeader
-        eyebrow="Operations"
-        title="Manage Bookings"
-        subtitle={
-          loading
-            ? 'Fetching bookings…'
-            : `${filtered.length} result${filtered.length === 1 ? '' : 's'}${filter !== 'ALL' ? ` · ${filter}` : ''}`
-        }
-      />
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 4,
+        }}>
+        <Text style={[Typography.title, { color: colors.text }]}>Bookings</Text>
+        <View
+          style={{
+            backgroundColor: colors.primaryContainer,
+            paddingHorizontal: 9,
+            paddingVertical: 3,
+            borderRadius: Radius.pill,
+          }}>
+          <Text style={[Typography.micro, { color: colors.primary }]}>
+            {filtered.length} shown
+          </Text>
+        </View>
+      </View>
 
       <FormInput
         label=""
-        placeholder="Search name, phone, booking ID, or date…"
+        placeholder="Search name, phone, ID, or date…"
         leftIcon="search-outline"
         value={search}
         onChangeText={setSearch}
-        containerStyle={{ marginBottom: Spacing.sm, marginTop: -8 }}
+        containerStyle={{ marginBottom: Spacing.sm, marginTop: -10 }}
       />
 
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ marginBottom: Spacing.md }}
-        contentContainerStyle={{ gap: Spacing.sm, paddingRight: Spacing.md }}>
-        {STATUS_FILTERS.map((f) => (
-          <Chip
-            key={f.key}
-            label={f.label}
-            selected={filter === f.key}
-            onPress={() => setFilter(f.key)}
-          />
-        ))}
+        style={{ marginBottom: Spacing.sm }}
+        contentContainerStyle={{ gap: 6, paddingRight: Spacing.sm }}>
+        {STATUS_FILTERS.map((f) => {
+          const selected = filter === f.key;
+          return (
+            <Pressable
+              key={f.key}
+              accessibilityRole="button"
+              onPress={() => setFilter(f.key)}
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                borderRadius: Radius.pill,
+                backgroundColor: selected ? colors.primary : colors.surface,
+                borderWidth: 1,
+                borderColor: selected ? colors.primary : colors.border,
+              }}>
+              <Text
+                style={[
+                  Typography.micro,
+                  { color: selected ? '#FFFFFF' : colors.textSecondary, fontWeight: '700' },
+                ]}>
+                {f.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
 
       {loading ? (
-        <View style={{ gap: Spacing.xs }}>
-          <SkeletonCard height={126} />
-          <SkeletonCard height={126} />
-          <SkeletonCard height={126} />
+        <View style={{ gap: 2 }}>
+          <SkeletonCard height={78} />
+          <SkeletonCard height={78} />
+          <SkeletonCard height={78} />
+          <SkeletonCard height={78} />
         </View>
       ) : filtered.length === 0 ? (
         <EmptyState
@@ -176,10 +202,14 @@ export default function AdminBookingsScreen() {
           message="Try a different status filter or search query."
         />
       ) : (
-        <View style={{ gap: Spacing.md }}>
+        <View style={{ gap: Spacing.sm }}>
           {filtered.map((bk) => {
             const accent = getBookingAccentColor(bk.status, colors);
             const jars = bk.actualJarsDelivered ?? bk.jars;
+            const timeText = bk.deliveredAt
+              ? `Del ${bk.deliveredTimeAMPM || formatTimeAMPM(bk.deliveredAt)}`
+              : bk.bookedTimeAMPM || formatTimeAMPM(bk.createdAt);
+
             return (
               <Card
                 key={bk.id}
@@ -187,72 +217,54 @@ export default function AdminBookingsScreen() {
                   router.push({ pathname: '/(admin)/booking/[id]', params: { id: bk.id } })
                 }
                 style={{
-                  padding: Spacing.md,
-                  borderLeftWidth: 4,
+                  paddingVertical: 10,
+                  paddingHorizontal: 12,
+                  borderRadius: Radius.md,
+                  borderLeftWidth: 3.5,
                   borderLeftColor: accent,
-                  gap: Spacing.sm,
+                  gap: 5,
                 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.sm }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', flex: 1 }}>
+                {/* Row 1 */}
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1, flexWrap: 'wrap' }}>
                     <Text style={[Typography.micro, { color: colors.textMuted, fontWeight: '700' }]}>
                       {bk.bookingNumber}
                     </Text>
                     {bk.isEventBooking ? <TagPill label="EVENT" tone="purple" /> : null}
-                    {bk.needsRateConfirmation ? <TagPill label="RATE CHECK" tone="warning" /> : null}
+                    {bk.needsRateConfirmation ? <TagPill label="RATE" tone="warning" /> : null}
                   </View>
                   <BookingStatusBadge status={bk.status} />
                 </View>
 
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: Spacing.sm }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[Typography.heading, { color: colors.text }]}>
-                      {bk.customerName}
+                {/* Row 2 */}
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <Text numberOfLines={1} style={[Typography.bodyStrong, { color: colors.text, flex: 1 }]}>
+                    {bk.customerName}{' '}
+                    <Text style={{ color: colors.textSecondary, fontWeight: '500', fontSize: 12 }}>
+                      · {jars}j · {bk.deliveryType}
                     </Text>
-                    <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
-                      {jars} {jars === 1 ? 'jar' : 'jars'} · {bk.deliveryType}
-                    </Text>
-                  </View>
-                  <Text style={[Typography.heading, { color: colors.primary }]}>
+                  </Text>
+                  <Text style={[Typography.subheading, { color: colors.primary, fontWeight: '800' }]}>
                     {formatINR(bk.finalTotalPaise ?? bk.orderTotalPaise)}
                   </Text>
                 </View>
 
-                <View style={{ gap: 4 }}>
-                  <MetaRow icon="call-outline" text={bk.customerPhone} />
-                  <MetaRow
-                    icon="calendar-outline"
-                    text={`${formatDateDisplay(bk.requiredDate)} · ${bk.preferredTimeSlot}`}
-                  />
-                  <MetaRow
-                    icon="time-outline"
-                    text={
-                      bk.deliveredAt
-                        ? `Booked ${bk.bookedTimeAMPM || formatTimeAMPM(bk.createdAt)} · Delivered ${bk.deliveredTimeAMPM || formatTimeAMPM(bk.deliveredAt)}`
-                        : `Booked at ${bk.bookedTimeAMPM || formatTimeAMPM(bk.createdAt)}`
-                    }
-                  />
-                </View>
-
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    paddingTop: Spacing.xs,
-                    borderTopWidth: 1,
-                    borderTopColor: colors.divider,
-                  }}>
-                  {bk.status === 'DELIVERED' ? (
-                    <TagPill
-                      label={bk.ledgerSynced ? 'Ledger Finalized' : 'Needs Finalization'}
-                      tone={bk.ledgerSynced ? 'success' : 'warning'}
-                    />
-                  ) : bk.assignedDeliveryBoyName ? (
-                    <TagPill label={`Partner: ${bk.assignedDeliveryBoyName}`} tone="info" />
-                  ) : (
-                    <TagPill label="Unassigned" tone="neutral" />
-                  )}
-                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                {/* Row 3 */}
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                  <Text numberOfLines={1} style={[Typography.micro, { color: colors.textSecondary, flex: 1 }]}>
+                    {bk.customerPhone} · {formatDateDisplay(bk.requiredDate)} · {timeText}
+                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    {bk.status === 'DELIVERED' ? (
+                      <TagPill
+                        label={bk.ledgerSynced ? 'Finalized' : 'Verify'}
+                        tone={bk.ledgerSynced ? 'success' : 'warning'}
+                      />
+                    ) : bk.assignedDeliveryBoyCode ? (
+                      <TagPill label={bk.assignedDeliveryBoyCode} tone="info" />
+                    ) : null}
+                    <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+                  </View>
                 </View>
               </Card>
             );
@@ -262,6 +274,7 @@ export default function AdminBookingsScreen() {
             <PrimaryButton
               label="Load More Bookings"
               variant="secondary"
+              size="sm"
               loading={loadingMore}
               onPress={loadMore}
             />
