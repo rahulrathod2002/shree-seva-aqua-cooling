@@ -335,11 +335,11 @@ export default function CustomerHomeScreen() {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[Typography.bodyStrong, { color: colors.text }]}>
-            TDS Control + Ozone Treatment
+            TDS Control Active
           </Text>
           <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
-            Separate TDS balancing and ozonation for clean, fresh water. UV purification is an
-            upcoming feature.
+            Balanced mineral taste with dedicated TDS control. Ozone treatment and UV purification
+            are upcoming features.
           </Text>
         </View>
       </Card>

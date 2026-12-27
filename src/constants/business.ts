@@ -38,8 +38,8 @@ export const BUSINESS_DEFAULTS: BusinessSettings = {
       id: 'ozonation',
       title: 'Ozone Treatment (Ozonation)',
       description:
-        'Separate disinfection step using ozonation to help keep water hygienic and fresh in sealed jars. (Note: Ozonation does not reduce TDS; TDS is managed separately.)',
-      status: 'ACTIVE',
+        'Planned upcoming disinfection stage using ozonation to help keep water hygienic and fresh in sealed jars. (Note: Ozonation does not reduce TDS; TDS is managed separately.)',
+      status: 'UPCOMING',
     },
     {
       id: 'uv-purification',
@@ -57,7 +57,7 @@ export const DEFAULT_BANNERS: BannerRecord[] = [
   {
     id: 'default-shree-hero',
     title: 'श्री सेवा अ‍ॅक्वा कूलिंग',
-    subtitle: 'शुद्ध पाणी... निरोगी आयुष्य... — टीडीएस नियंत्रण, ओझोन प्रक्रिया व घरपोच सेवा.',
+    subtitle: 'शुद्ध पाणी... निरोगी आयुष्य... — टीडीएस नियंत्रण व घरपोच सेवा. (ओझोन व यूव्ही शुद्धीकरण लवकरच येत आहे)',
     localAssetKey: 'shree',
     sortOrder: 0,
     active: true,
@@ -66,7 +66,7 @@ export const DEFAULT_BANNERS: BannerRecord[] = [
   {
     id: 'default-1',
     title: 'शुद्ध पिण्याचे पाणी थेट तुमच्या दारी',
-    subtitle: 'उमरग्यात टीडीएस-नियंत्रित व ओझोन प्रक्रिया केलेले थंड २० लि. पाण्याचे जार.',
+    subtitle: 'उमरग्यात टीडीएस-नियंत्रित थंड २० लि. पाण्याचे जार. (ओझोन व यूव्ही प्रक्रिया लवकरच उपलब्ध)',
     ctaLabel: 'आता बुक करा',
     localAssetKey: 'pure',
     sortOrder: 1,
@@ -134,10 +134,10 @@ export const DELIVERY_TYPE_LABELS: Record<DeliveryType, string> = {
 
 export const CACHE_KEYS = {
   THEME: '@ssac_theme_pref',
-  SETTINGS: '@ssac_business_settings',
-  SETTINGS_TS: '@ssac_business_settings_ts',
-  BANNERS: '@ssac_banners_v3',
-  BANNERS_TS: '@ssac_banners_ts_v3',
+  SETTINGS: '@ssac_business_settings_v2',
+  SETTINGS_TS: '@ssac_business_settings_ts_v2',
+  BANNERS: '@ssac_banners_v4',
+  BANNERS_TS: '@ssac_banners_ts_v4',
 } as const;
 
 export const CACHE_TTL_MS = {

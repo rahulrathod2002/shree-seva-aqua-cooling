@@ -105,7 +105,7 @@ export default function ContactScreen() {
       <SectionHeader title="Our Water Treatment Process" />
       <BannerNotice
         tone="info"
-        message="TDS control and ozone treatment (ozonation) are separate water treatment stages. Ozonation does not reduce TDS."
+        message="TDS control is active (separate from ozonation; ozonation does not reduce TDS). Both Ozone Treatment and UV Purification are upcoming features."
       />
       <View style={{ gap: Spacing.sm }}>
         {settings.purifierFeatures.map((feat) => {

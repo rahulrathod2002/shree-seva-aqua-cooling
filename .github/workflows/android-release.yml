@@ -126,31 +126,7 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/shree-seva-release.keystore
-
-          node -e "
-            const fs = require('fs');
-            const p = 'android/app/build.gradle';
-            let g = fs.readFileSync(p, 'utf8');
-            const releaseConfig = \`
-        release {
-            storeFile file('shree-seva-release.keystore')
-            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
-            keyAlias System.getenv('ANDROID_KEY_ALIAS')
-            keyPassword System.getenv('ANDROID_KEY_PASSWORD')
-        }\`;
-            g = g.replace(/signingConfigs\s*\{/, 'signingConfigs {' + releaseConfig);
-            g = g.replace(
-              /(buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
-              '\$1signingConfig signingConfigs.release'
-            );
-            if (!g.includes('signingConfig signingConfigs.release')) {
-              g = g.replace(
-                /(buildTypes\s*\{[\s\S]*?release\s*\{)/,
-                '\$1\n            signingConfig signingConfigs.release'
-              );
-            }
-            fs.writeFileSync(p, g, 'utf8');
-          "
+          node scripts/configure-android-signing.mjs
 
       - name: Build signed release APK
         working-directory: android
