@@ -13,7 +13,7 @@ import {
   SectionHeader,
 } from '@/components/ui/primitives';
 import { AvailabilityBadge } from '@/components/ui/StatusBadge';
-import { TIME_SLOTS } from '@/constants/business';
+import { TIME_SLOTS, URGENT_TIME_WINDOWS } from '@/constants/business';
 import { Radius, Spacing, Typography } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { createBooking, getAvailability } from '@/services/firestoreRepo';
@@ -44,6 +44,7 @@ export default function BookWaterScreen() {
   const [outsideRadius, setOutsideRadius] = useState(false);
   const [requiredDate, setRequiredDate] = useState(toDateKey(addDays(new Date(), 1)));
   const [timeSlot, setTimeSlot] = useState<TimeSlot>('MORNING');
+  const [urgentWindow, setUrgentWindow] = useState<string>(URGENT_TIME_WINDOWS[0]);
   const [address, setAddress] = useState(customer?.address || profile?.address || '');
   const [specialInstructions, setSpecialInstructions] = useState('');
 
@@ -173,6 +174,7 @@ export default function BookWaterScreen() {
         deliveryType,
         requiredDate,
         preferredTimeSlot: timeSlot,
+        urgentWindow: deliveryType === 'URGENT' ? urgentWindow.trim() || URGENT_TIME_WINDOWS[0] : undefined,
         specialInstructions: specialInstructions.trim() || undefined,
         distanceOutsideUrgentRadius: deliveryType === 'URGENT' ? outsideRadius : false,
         isEventBooking,
@@ -245,7 +247,9 @@ export default function BookWaterScreen() {
             <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
               {availLoading
                 ? 'Checking slots…'
-                : `${slotBooked}/${slotMax} booked in ${timeSlot.toLowerCase()} slot`}
+                : deliveryType === 'URGENT'
+                  ? `Urgent delivery window: ${urgentWindow}`
+                  : `${slotBooked}/${slotMax} booked in ${timeSlot.toLowerCase()} slot`}
             </Text>
           </View>
           <AvailabilityBadge
@@ -401,7 +405,14 @@ export default function BookWaterScreen() {
             return (
               <Pressable
                 key={opt.key}
-                onPress={() => setDeliveryType(opt.key)}
+                onPress={() => {
+                  setDeliveryType(opt.key);
+                  if (opt.key === 'URGENT') {
+                    setRequiredDate(toDateKey(new Date()));
+                    const hour = new Date().getHours();
+                    setTimeSlot(hour < 12 ? 'MORNING' : hour < 17 ? 'AFTERNOON' : 'EVENING');
+                  }
+                }}
                 style={{
                   flex: 1,
                   padding: Spacing.md,
@@ -476,46 +487,84 @@ export default function BookWaterScreen() {
           onChangeText={setRequiredDate}
         />
 
-        {/* Time Slot */}
-        <Text style={[Typography.caption, { color: colors.textSecondary, marginBottom: 6 }]}>
-          Preferred Delivery Time *
-        </Text>
-        <View style={{ gap: Spacing.xs, marginBottom: Spacing.md }}>
-          {TIME_SLOTS.map((slot) => {
-            const active = timeSlot === slot.key;
-            const booked = availability?.bookedPerSlot?.[slot.key] ?? 0;
-            const max = availability?.maxBookingsPerSlot?.[slot.key] ?? 25;
-            return (
-              <Pressable
-                key={slot.key}
-                onPress={() => setTimeSlot(slot.key)}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: Spacing.md,
-                  borderRadius: Radius.md,
-                  borderWidth: active ? 2 : 1,
-                  borderColor: active ? colors.primary : colors.border,
-                  backgroundColor: active ? colors.primaryContainer : colors.inputBg,
-                }}>
-                <View>
-                  <Text style={[Typography.bodyStrong, { color: colors.text }]}>{slot.label}</Text>
-                  <Text style={[Typography.micro, { color: colors.textSecondary }]}>
-                    {slot.window}
-                  </Text>
-                </View>
-                <Text
-                  style={[
-                    Typography.micro,
-                    { color: booked >= max ? colors.danger : colors.textMuted },
-                  ]}>
-                  {booked >= max ? 'Full' : `${max - booked} left`}
+        {/* Delivery Time Selector — Urgent shows minutes window; Regular shows Morning/Afternoon/Evening */}
+        {deliveryType === 'URGENT' ? (
+          <View style={{ marginBottom: Spacing.md }}>
+            <Text style={[Typography.caption, { color: colors.textSecondary, marginBottom: 6 }]}>
+              Urgent Delivery Time (in minutes) *
+            </Text>
+            <View
+              style={{
+                padding: Spacing.md,
+                borderRadius: Radius.md,
+                borderWidth: 1.5,
+                borderColor: colors.primary,
+                backgroundColor: colors.primaryContainer,
+                gap: Spacing.sm,
+              }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Ionicons name="flash" size={16} color={colors.primaryDark} />
+                <Text style={[Typography.bodyStrong, { color: colors.primaryDark }]}>
+                  Fast Delivery in {urgentWindow}
                 </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs }}>
+                {URGENT_TIME_WINDOWS.map((win) => (
+                  <Chip
+                    key={win}
+                    label={win}
+                    selected={urgentWindow === win}
+                    onPress={() => setUrgentWindow(win)}
+                  />
+                ))}
+              </View>
+            </View>
+          </View>
+        ) : (
+          <>
+            <Text style={[Typography.caption, { color: colors.textSecondary, marginBottom: 6 }]}>
+              Preferred Delivery Time *
+            </Text>
+            <View style={{ gap: Spacing.xs, marginBottom: Spacing.md }}>
+              {TIME_SLOTS.map((slot) => {
+                const active = timeSlot === slot.key;
+                const booked = availability?.bookedPerSlot?.[slot.key] ?? 0;
+                const max = availability?.maxBookingsPerSlot?.[slot.key] ?? 25;
+                return (
+                  <Pressable
+                    key={slot.key}
+                    onPress={() => setTimeSlot(slot.key)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: Spacing.md,
+                      borderRadius: Radius.md,
+                      borderWidth: active ? 2 : 1,
+                      borderColor: active ? colors.primary : colors.border,
+                      backgroundColor: active ? colors.primaryContainer : colors.inputBg,
+                    }}>
+                    <View>
+                      <Text style={[Typography.bodyStrong, { color: colors.text }]}>
+                        {slot.label}
+                      </Text>
+                      <Text style={[Typography.micro, { color: colors.textSecondary }]}>
+                        {slot.window}
+                      </Text>
+                    </View>
+                    <Text
+                      style={[
+                        Typography.micro,
+                        { color: booked >= max ? colors.danger : colors.textMuted },
+                      ]}>
+                      {booked >= max ? 'Full' : `${max - booked} left`}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
 
         <FormInput
           label="Special Instructions (Optional)"

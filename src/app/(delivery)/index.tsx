@@ -180,7 +180,10 @@ export default function DeliveryAssignedScreen() {
                       {bk.customerName}
                     </Text>
                     <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-                      {bk.jars} {bk.jars === 1 ? 'jar' : 'jars'} · {bk.preferredTimeSlot}
+                      {bk.jars} {bk.jars === 1 ? 'jar' : 'jars'} ·{' '}
+                      {bk.deliveryType === 'URGENT' && bk.urgentWindow
+                        ? bk.urgentWindow
+                        : bk.preferredTimeSlot}
                     </Text>
                   </View>
                   <Text style={[Typography.heading, { color: colors.primary }]}>

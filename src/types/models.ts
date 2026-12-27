@@ -89,6 +89,7 @@ export interface BookingRecord {
   isSpecialAdvanceRequest?: boolean;
   requiredDate: string; // YYYY-MM-DD
   preferredTimeSlot: TimeSlot;
+  urgentWindow?: string; // e.g. "15–30 min" when deliveryType === 'URGENT'
   specialInstructions?: string;
   distanceOutsideUrgentRadius: boolean;
   needsRateConfirmation: boolean;

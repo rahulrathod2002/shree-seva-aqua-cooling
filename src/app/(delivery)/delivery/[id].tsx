@@ -149,7 +149,11 @@ export default function DeliveryDetailScreen() {
           {booking.customerName}
         </Text>
         <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
-          {booking.customerPhone} · {formatDateDisplay(booking.requiredDate)} ({booking.preferredTimeSlot})
+          {booking.customerPhone} · {formatDateDisplay(booking.requiredDate)} (
+          {booking.deliveryType === 'URGENT' && booking.urgentWindow
+            ? `Urgent: ${booking.urgentWindow}`
+            : booking.preferredTimeSlot}
+          )
         </Text>
         <Text style={[Typography.micro, { color: colors.textMuted, marginTop: 2 }]}>
           Booked at {booking.bookedTimeAMPM || formatTimeAMPM(booking.createdAt)}

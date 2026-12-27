@@ -234,7 +234,7 @@ export default function CustomerBookingDetailScreen() {
           <MetaRow
             icon="calendar-outline"
             tone="default"
-            text={`${formatDateDisplay(booking.requiredDate)} · ${booking.preferredTimeSlot}`}
+            text={`${formatDateDisplay(booking.requiredDate)} · ${booking.deliveryType === 'URGENT' && booking.urgentWindow ? `Urgent (${booking.urgentWindow})` : booking.preferredTimeSlot}`}
           />
           <MetaRow icon="location-outline" tone="default" numberOfLines={3} text={booking.deliveryAddress} />
           <MetaRow

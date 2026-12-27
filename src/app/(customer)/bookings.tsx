@@ -263,7 +263,11 @@ export default function MyBookingsScreen() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 }}>
                     <Ionicons name="calendar-outline" size={12} color={colors.textMuted} />
                     <Text numberOfLines={1} style={[Typography.micro, { color: colors.textSecondary }]}>
-                      {formatDateDisplay(bk.requiredDate)} · {bk.preferredTimeSlot} · {timeText}
+                      {formatDateDisplay(bk.requiredDate)} ·{' '}
+                      {bk.deliveryType === 'URGENT' && bk.urgentWindow
+                        ? bk.urgentWindow
+                        : bk.preferredTimeSlot}{' '}
+                      · {timeText}
                     </Text>
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

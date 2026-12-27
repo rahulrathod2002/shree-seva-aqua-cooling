@@ -137,6 +137,13 @@ export const TIME_SLOTS: { key: TimeSlot; label: string; window: string }[] = [
   { key: 'EVENING', label: 'Evening', window: '5:00 PM – 8:30 PM' },
 ];
 
+export const URGENT_TIME_WINDOWS = [
+  '15–30 min',
+  '30–45 min',
+  '45–60 min',
+  '60–90 min',
+] as const;
+
 export const DELIVERY_TYPE_LABELS: Record<DeliveryType, string> = {
   REGULAR: 'Regular Route',
   URGENT: 'Urgent Delivery',

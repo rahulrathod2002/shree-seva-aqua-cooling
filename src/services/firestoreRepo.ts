@@ -163,6 +163,7 @@ export interface CreateBookingInput {
   deliveryType: DeliveryType;
   requiredDate: string;
   preferredTimeSlot: TimeSlot;
+  urgentWindow?: string;
   specialInstructions?: string;
   distanceOutsideUrgentRadius: boolean;
   isEventBooking: boolean;
@@ -255,6 +256,10 @@ export async function createBooking(input: CreateBookingInput): Promise<BookingR
       isSpecialAdvanceRequest: input.isSpecialAdvanceRequest || false,
       requiredDate: input.requiredDate,
       preferredTimeSlot: input.preferredTimeSlot,
+      urgentWindow:
+        input.deliveryType === 'URGENT' && input.urgentWindow
+          ? sanitizeText(input.urgentWindow, 40)
+          : undefined,
       specialInstructions: input.specialInstructions
         ? sanitizeText(input.specialInstructions, 400)
         : undefined,
@@ -282,8 +287,8 @@ export async function createBooking(input: CreateBookingInput): Promise<BookingR
   await safeWriteNotification({
     recipientUid: 'ADMIN',
     recipientRole: 'ADMIN',
-    title: booking.isEventBooking ? 'New Event Water Booking' : 'New Water Jar Booking',
-    body: `${booking.customerName} requested ${booking.jars} jar(s) at ${booking.bookedTimeAMPM || formatTimeAMPM(now)} for ${booking.requiredDate} (${booking.bookingNumber}).`,
+    title: booking.isEventBooking ? 'New Event Water Booking' : booking.deliveryType === 'URGENT' ? 'New Urgent Water Booking' : 'New Water Jar Booking',
+    body: `${booking.customerName} requested ${booking.jars} jar(s)${booking.urgentWindow ? ` (${booking.urgentWindow})` : ''} at ${booking.bookedTimeAMPM || formatTimeAMPM(now)} for ${booking.requiredDate} (${booking.bookingNumber}).`,
     type: 'BOOKING_CREATED',
     relatedBookingId: booking.id,
   });
