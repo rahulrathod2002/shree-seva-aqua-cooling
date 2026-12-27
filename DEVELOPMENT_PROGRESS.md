@@ -33,6 +33,17 @@ Last updated: 2026-12-27
 - **Extra / Walk-in Bottle Sales (`directSales`)**: Added Firestore collection, deployed strict RBAC rules (delivery boy creates own, admin views all/creates, immutable `update/delete: false`) & composite indexes, added **Extra Sale** tab for Delivery Boys (`src/app/(delivery)/extra-sale.tsx`), and **Extra / Walk-in Sales** screen for Admin (`src/app/(admin)/extra-sales.tsx`). Included in Admin today's revenue & jars delivered KPIs.
 - **Admin Banner Carousel**: Wired `assets/images/Shree Seva Aqua Cooling Banner.png` directly into `PromoCarousel` and placed it right above **Total Pending Customer Balances** on the Admin Dashboard (`src/app/(admin)/index.tsx`).
 
+## Updates (2026-12-27 — Latest Polish, Pricing, Rules Audit & CI Fixes)
+
+- **Pricing Finalized (Live Firestore & App Defaults)**: Jar price **₹20** (`2000` paise), Regular delivery **₹20/jar** (`2000` paise), Urgent delivery inside `1.5 km` **₹10/jar** (`1000` paise → ₹30 total/jar). Legacy cache keys auto-purged; `Book Water` fetches live pricing on open and supports pull-to-refresh.
+- **Purifier Transparency**: **TDS Control** marked `ACTIVE` (separate from ozonation); both **Ozone Treatment (Ozonation)** and **UV Purification** marked `UPCOMING` in code, Home badges, Contact info, and live Firestore.
+- **Marathi Carousel & Drought Banner**: Translated all banner overlay text to Marathi, added drought water-conservation banner (`assets/images/brand/banner-save-water.jpg`) at position #2 (`sortOrder: 1`), synced real phone (`+91 9767216506`) & hours (`7:00 AM – 8:00 PM (All Days)`) to live Firestore.
+- **Urgent Minutes Window**: When Urgent Delivery is selected on `Book Water`, hides `Morning/Afternoon/Evening` slots and shows minute windows (`15–30 min`, `30–45 min`, `45–60 min`, `60–90 min`); displayed across Customer, Admin, and Delivery Boy views.
+- **UI Redesign & Compact Bookings**: Added `BookingTimeline`, `PageHeader`, `MetaRow`, `TagPill`, and status stripes across Customer/Admin Bookings (compact 3-row cards), Detail views, Ledger, Customers, and Delivery Partner screens.
+- **Permissions Audit & Fixes**: Fixed `resource == null` `get` checks in `firestore.rules` for `bookings`, `deliveries`, `modificationRequests`, and `directSales`; added missing `banners (active ASC, sortOrder ASC)` composite index; deployed live.
+- **GitHub Actions Workflow Fixed**: Extracted Gradle signing helper into `scripts/configure-android-signing.mjs` fixing YAML syntax error in `.github/workflows/android-release.yml` (verified with `js-yaml`).
+- **Code Cleanup**: Removed unused `useTheme()` helper from `src/hooks/use-theme.ts`. Verified zero `TODO`/`FIXME`/`console.log`/`@ts-ignore` or unused files in `src/` and `assets/`.
+
 ## Pending External Owner Actions
 
 1. **GitHub Keystore & Secrets**: Generate `shree-seva-release.keystore` locally, base64-encode it, and add the secrets listed in `ANDROID_BUILD.md` to your GitHub repository.

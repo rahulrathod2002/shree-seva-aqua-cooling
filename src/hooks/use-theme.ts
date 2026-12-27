@@ -31,11 +31,3 @@ export function useAppTheme(): ResolvedTheme {
     cycleTheme: () => cycle(isDark),
   };
 }
-
-/**
- * Compatibility helper for any legacy starter components.
- */
-export function useTheme() {
-  const { colors } = useAppTheme();
-  return colors;
-}
