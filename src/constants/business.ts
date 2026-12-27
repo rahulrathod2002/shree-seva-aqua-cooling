@@ -76,7 +76,7 @@ export const DEFAULT_BANNERS: BannerRecord[] = [
   {
     id: 'default-2',
     title: 'तातडीची पाणी घरपोच सेवा उपलब्ध',
-    subtitle: '१.५ किमी परिसरात जलद डिलिव्हरी. बाहेरील अंतरासाठी अ‍ॅडमिनची मंजुरी आवश्यक.',
+    subtitle: '१.५ किमीच्या आत तातडीच्या बुकिंगसाठी ₹३० डिलिव्हरी शुल्क. बाहेरील अंतरासाठी अ‍ॅडमिनची मंजुरी आवश्यक.',
     ctaLabel: 'तातडीची ऑर्डर',
     localAssetKey: 'urgent',
     sortOrder: 2,
@@ -136,8 +136,8 @@ export const CACHE_KEYS = {
   THEME: '@ssac_theme_pref',
   SETTINGS: '@ssac_business_settings',
   SETTINGS_TS: '@ssac_business_settings_ts',
-  BANNERS: '@ssac_banners_v2',
-  BANNERS_TS: '@ssac_banners_ts_v2',
+  BANNERS: '@ssac_banners_v3',
+  BANNERS_TS: '@ssac_banners_ts_v3',
 } as const;
 
 export const CACHE_TTL_MS = {
