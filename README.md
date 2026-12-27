@@ -35,6 +35,7 @@
 - **Backend**: Firebase Authentication (Email/Password) + Cloud Firestore (`asia-south1`, Mumbai)
 - **Build**: EAS Build (`android.buildType: apk`) / signed Android release APK
 
+
 ## Documentation
 
 1. [SETUP.md](./SETUP.md) — Local development setup
