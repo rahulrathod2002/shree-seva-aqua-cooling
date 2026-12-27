@@ -64,7 +64,11 @@ export async function checkForGitHubUpdate(
 
   const latestVersion = (data.tag_name || '').replace(/^v/i, '') || currentVersion;
   const apkAsset =
-    data.assets?.find((a) => a.name.toLowerCase().endsWith('.apk')) || null;
+    data.assets?.find(
+      (a) => a.name.toLowerCase().endsWith('.apk') && !a.name.toLowerCase().includes('32bit'),
+    ) ||
+    data.assets?.find((a) => a.name.toLowerCase().endsWith('.apk')) ||
+    null;
 
   return {
     hasUpdate: isNewerVersion(latestVersion, currentVersion),

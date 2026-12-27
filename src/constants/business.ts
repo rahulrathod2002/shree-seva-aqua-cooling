@@ -162,4 +162,4 @@ export const CACHE_TTL_MS = {
   BANNERS: 6 * 60 * 60 * 1000,
 } as const;
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
