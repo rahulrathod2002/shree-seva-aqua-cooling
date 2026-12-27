@@ -124,9 +124,10 @@ service cloud.firestore {
 
     // Bookings
     match /bookings/{bookingId} {
+      // Allow get when resource == null so idempotency checks in createBooking() transactions succeed
       allow get: if isAdmin()
-        || (isSignedIn() && resource.data.customerId == request.auth.uid)
-        || (isDeliveryBoy() && resource.data.assignedDeliveryBoyUid == request.auth.uid);
+        || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid))
+        || (isDeliveryBoy() && resource != null && resource.data.assignedDeliveryBoyUid == request.auth.uid);
 
       allow list: if isAdmin()
         || (isSignedIn() && resource.data.customerId == request.auth.uid)
@@ -217,9 +218,10 @@ service cloud.firestore {
 
     // Delivery completion records (immutable once created except admin verification)
     match /deliveries/{bookingId} {
+      // Allow get when resource == null so tx.get(deliveryRef) inside deliveryBoyCompleteDelivery() succeeds
       allow get: if isAdmin()
-        || (isSignedIn() && resource.data.customerId == request.auth.uid)
-        || (isDeliveryBoy() && resource.data.deliveryBoyUid == request.auth.uid);
+        || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid))
+        || (isDeliveryBoy() && resource != null && resource.data.deliveryBoyUid == request.auth.uid);
 
       allow list: if isAdmin()
         || (isSignedIn() && resource.data.customerId == request.auth.uid)
@@ -328,7 +330,8 @@ service cloud.firestore {
 
     // Modification, cancellation, and complaint requests after confirmation/delivery
     match /modificationRequests/{requestId} {
-      allow get, list: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow get: if isAdmin() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
 
       allow create: if isActiveCustomer()
         && request.resource.data.customerId == request.auth.uid
@@ -348,7 +351,8 @@ service cloud.firestore {
 
     // Direct / extra walk-in bottle sales (delivery boy creates own; admin reads all & creates)
     match /directSales/{saleId} {
-      allow get, list: if isAdmin() || (isDeliveryBoy() && resource.data.soldByUid == request.auth.uid);
+      allow get: if isAdmin() || (isDeliveryBoy() && (resource == null || resource.data.soldByUid == request.auth.uid));
+      allow list: if isAdmin() || (isDeliveryBoy() && resource.data.soldByUid == request.auth.uid);
 
       allow create: if isAdmin() || (
         isDeliveryBoy()
