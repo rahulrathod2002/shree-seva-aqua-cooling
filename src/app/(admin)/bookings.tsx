@@ -17,7 +17,7 @@ import { Spacing, Typography } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { getAllBookingsPage } from '@/services/firestoreRepo';
 import type { BookingRecord, BookingStatus } from '@/types/models';
-import { formatDateDisplay } from '@/utils/date';
+import { formatDateDisplay, formatTimeAMPM } from '@/utils/date';
 import { formatINR } from '@/utils/money';
 
 const STATUS_FILTERS: { key: BookingStatus | 'ALL' | 'EVENTS'; label: string }[] = [
@@ -185,7 +185,11 @@ export default function AdminBookingsScreen() {
                 {bk.customerName} · {bk.actualJarsDelivered ?? bk.jars} jar(s)
               </Text>
               <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
-                {bk.customerPhone} · {formatDateDisplay(bk.requiredDate)} ({bk.preferredTimeSlot})
+                {bk.customerPhone} · {formatDateDisplay(bk.requiredDate)} · Booked{' '}
+                {bk.bookedTimeAMPM || formatTimeAMPM(bk.createdAt)}
+                {bk.deliveredAt
+                  ? ` · Delivered ${bk.deliveredTimeAMPM || formatTimeAMPM(bk.deliveredAt)}`
+                  : ''}
               </Text>
               <View
                 style={{

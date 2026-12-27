@@ -31,6 +31,7 @@ import type {
   DeliveryBoyRecord,
   DeliveryRecord,
   DeliveryType,
+  DirectSaleRecord,
   LedgerEntryRecord,
   ModificationRequestRecord,
   ModificationRequestStatus,
@@ -44,7 +45,9 @@ import type {
   UserRole,
 } from '@/types/models';
 import {
+  formatTimeAMPM,
   generateBookingNumber,
+  generateDirectSaleNumber,
   generateIdempotencyKey,
   normalizePhone,
   sanitizeText,
@@ -266,6 +269,7 @@ export async function createBooking(input: CreateBookingInput): Promise<BookingR
       orderTotalPaise: calc.orderTotalPaise,
       status: 'PENDING',
       ledgerSynced: false,
+      bookedTimeAMPM: formatTimeAMPM(now),
       idempotencyKey: bookingKey,
       createdAt: now,
       updatedAt: now,
@@ -279,7 +283,7 @@ export async function createBooking(input: CreateBookingInput): Promise<BookingR
     recipientUid: 'ADMIN',
     recipientRole: 'ADMIN',
     title: booking.isEventBooking ? 'New Event Water Booking' : 'New Water Jar Booking',
-    body: `${booking.customerName} requested ${booking.jars} jar(s) for ${booking.requiredDate} (${booking.bookingNumber}).`,
+    body: `${booking.customerName} requested ${booking.jars} jar(s) at ${booking.bookedTimeAMPM || formatTimeAMPM(now)} for ${booking.requiredDate} (${booking.bookingNumber}).`,
     type: 'BOOKING_CREATED',
     relatedBookingId: booking.id,
   });
@@ -660,6 +664,7 @@ export async function deliveryBoyCompleteDelivery(
       collectionReportedPaise: Math.max(0, Math.trunc(input.collectionReportedPaise)),
       collectionMethod: input.collectionMethod || undefined,
       deliveredAt: now,
+      deliveredTimeAMPM: formatTimeAMPM(now),
       verifiedByAdmin: false,
       createdAt: dSnap.exists() ? (dSnap.data().createdAt as number) : now,
       updatedAt: now,
@@ -674,6 +679,7 @@ export async function deliveryBoyCompleteDelivery(
         actualJarsDelivered: jarsDelivered,
         deliveryNotes: input.notes ? sanitizeText(input.notes, 300) : undefined,
         deliveredAt: now,
+        deliveredTimeAMPM: formatTimeAMPM(now),
         collectionReportedPaise: Math.max(0, Math.trunc(input.collectionReportedPaise)),
         collectionMethod: input.collectionMethod || undefined,
         finalWaterAmountPaise,
@@ -684,12 +690,13 @@ export async function deliveryBoyCompleteDelivery(
     );
   });
 
+  const timeLabel = formatTimeAMPM(now);
   await Promise.all([
     safeWriteNotification({
       recipientUid: 'ADMIN',
       recipientRole: 'ADMIN',
       title: 'Delivery Completed — Verify Ledger',
-      body: `${deliveryBoy.code} delivered ${jarsDelivered}/${booking.jars} jar(s) for ${booking.bookingNumber}.`,
+      body: `${deliveryBoy.code} delivered ${jarsDelivered}/${booking.jars} jar(s) at ${timeLabel} for ${booking.bookingNumber}.`,
       type: 'DELIVERED',
       relatedBookingId: booking.id,
     }),
@@ -697,7 +704,7 @@ export async function deliveryBoyCompleteDelivery(
       recipientUid: booking.customerId,
       recipientRole: 'CUSTOMER',
       title: 'Water Delivered',
-      body: `${jarsDelivered} jar(s) delivered for booking ${booking.bookingNumber}. Ledger finalization pending admin check.`,
+      body: `${jarsDelivered} jar(s) delivered at ${timeLabel} for booking ${booking.bookingNumber}. Ledger finalization pending admin check.`,
       type: 'DELIVERED',
       relatedBookingId: booking.id,
     }),
@@ -784,6 +791,7 @@ export async function adminFinalizeDeliveryLedger(
       additionalChargePaise: additionalPaise,
       description: `Delivery ${bk.bookingNumber} (${actualJars} jar${actualJars > 1 ? 's' : ''})`,
       occurredAt: bk.deliveredAt || now,
+      occurredTimeAMPM: bk.deliveredTimeAMPM || formatTimeAMPM(bk.deliveredAt || now),
       createdByUid: actor.uid,
       createdAt: now,
     };
@@ -807,6 +815,7 @@ export async function adminFinalizeDeliveryLedger(
         recordedByName: actor.name,
         idempotencyKey: colPaymentId,
         paidAt: bk.deliveredAt || now,
+        paidTimeAMPM: bk.deliveredTimeAMPM || formatTimeAMPM(bk.deliveredAt || now),
         createdAt: now,
       };
       const payLedger: LedgerEntryRecord = {
@@ -821,6 +830,7 @@ export async function adminFinalizeDeliveryLedger(
         method,
         description: `Payment received (${method}) for ${bk.bookingNumber}`,
         occurredAt: bk.deliveredAt || now,
+        occurredTimeAMPM: bk.deliveredTimeAMPM || formatTimeAMPM(bk.deliveredAt || now),
         createdByUid: actor.uid,
         createdAt: now,
       };
@@ -939,6 +949,7 @@ export async function adminRecordPayment(input: {
       recordedByName: input.actor.name,
       idempotencyKey: paymentId,
       paidAt: now,
+      paidTimeAMPM: formatTimeAMPM(now),
       createdAt: now,
     } as Record<string, unknown>) as unknown as PaymentRecord;
 
@@ -957,6 +968,7 @@ export async function adminRecordPayment(input: {
         input.notes ||
         `${input.type === 'ADVANCE' ? 'Advance payment' : input.type} (${input.method})`,
       occurredAt: now,
+      occurredTimeAMPM: formatTimeAMPM(now),
       createdByUid: input.actor.uid,
       createdAt: now,
     } as Record<string, unknown>) as unknown as LedgerEntryRecord;
@@ -1370,15 +1382,114 @@ export async function getAuditLogs(maxItems = 50): Promise<AuditLogRecord[]> {
 }
 
 /**
+ * Records a direct / walk-in extra bottle sale by a Delivery Boy or Admin
+ * with explicit 12-hour AM/PM timestamp capture.
+ */
+export async function createDirectSale(input: {
+  customerName: string;
+  customerPhone?: string;
+  jars: number;
+  unitPricePaise: number;
+  deliveryChargePaise?: number;
+  amountPaidPaise: number;
+  paymentMethod: PaymentMethod;
+  notes?: string;
+  seller: { uid: string; role: UserRole; code?: string; name: string };
+  idempotencyKey?: string;
+}): Promise<DirectSaleRecord> {
+  const safeJars = Math.max(1, Math.trunc(input.jars));
+  const unitPricePaise = Math.max(0, Math.trunc(input.unitPricePaise));
+  const deliveryChargePaise = Math.max(0, Math.trunc(input.deliveryChargePaise || 0));
+  const totalAmountPaise = safeJars * unitPricePaise + deliveryChargePaise;
+  const amountPaidPaise = Math.max(0, Math.min(totalAmountPaise, Math.trunc(input.amountPaidPaise)));
+  const pendingAmountPaise = totalAmountPaise - amountPaidPaise;
+
+  const saleKey = input.idempotencyKey || generateIdempotencyKey('ex');
+  const saleRef = doc(db, 'directSales', saleKey);
+  const now = Date.now();
+  const soldTimeAMPM = formatTimeAMPM(now);
+  const soldDateKey = toDateKey(new Date(now));
+
+  const record: DirectSaleRecord = stripUndefined({
+    id: saleKey,
+    saleNumber: generateDirectSaleNumber(),
+    customerName: sanitizeText(input.customerName || 'Walk-in Customer', 80),
+    customerPhone: input.customerPhone ? normalizePhone(input.customerPhone) : undefined,
+    jars: safeJars,
+    unitPricePaise,
+    deliveryChargePaise,
+    totalAmountPaise,
+    amountPaidPaise,
+    pendingAmountPaise,
+    paymentMethod: input.paymentMethod,
+    notes: input.notes ? sanitizeText(input.notes, 300) : undefined,
+    soldByUid: input.seller.uid,
+    soldByRole: input.seller.role,
+    soldByCode: input.seller.code,
+    soldByName: input.seller.name,
+    soldAt: now,
+    soldDateKey,
+    soldTimeAMPM,
+    idempotencyKey: saleKey,
+    createdAt: now,
+  } as Record<string, unknown>) as unknown as DirectSaleRecord;
+
+  await setDoc(saleRef, record);
+
+  await safeWriteAuditLog({
+    actorUid: input.seller.uid,
+    actorRole: input.seller.role,
+    actorName: input.seller.name,
+    action: 'DIRECT_SALE',
+    targetType: 'directSale',
+    targetId: record.id,
+    details: `${record.saleNumber}: ${record.jars} jar(s) to ${record.customerName} at ${soldTimeAMPM}, total=${totalAmountPaise}, paid=${amountPaidPaise}`,
+  });
+
+  if (input.seller.role === 'deliveryBoy') {
+    await safeWriteNotification({
+      recipientUid: 'ADMIN',
+      recipientRole: 'ADMIN',
+      title: 'Extra Bottle Sale Recorded',
+      body: `${input.seller.code || input.seller.name} sold ${record.jars} jar(s) to ${record.customerName} at ${soldTimeAMPM} (${record.paymentMethod}).`,
+      type: 'PAYMENT_RECORDED',
+    });
+  }
+
+  return record;
+}
+
+export async function getDirectSalesBySeller(
+  sellerUid: string,
+  maxItems = 30,
+): Promise<DirectSaleRecord[]> {
+  const q = query(
+    collection(db, 'directSales'),
+    where('soldByUid', '==', sellerUid),
+    orderBy('soldAt', 'desc'),
+    limit(maxItems),
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DirectSaleRecord);
+}
+
+export async function getAllDirectSales(maxItems = 50): Promise<DirectSaleRecord[]> {
+  const q = query(collection(db, 'directSales'), orderBy('soldAt', 'desc'), limit(maxItems));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DirectSaleRecord);
+}
+
+/**
  * Computes live summary metrics with bounded reads (Spark-safe: caps queries)
  * and persists the snapshot into appMeta/dashboardStats.
  */
 export async function computeAdminDashboardStats(): Promise<DashboardStats> {
   const todayKey = toDateKey();
-  const [bookingsSnap, customersSnap, dbSnap] = await Promise.all([
+  const [bookingsSnap, customersSnap, dbSnap, directSalesSnap] = await Promise.all([
     getDocs(query(collection(db, 'bookings'), orderBy('createdAt', 'desc'), limit(200))),
     getDocs(query(collection(db, 'customers'), limit(200))),
     getDocs(collection(db, 'deliveryBoys')),
+    getDocs(query(collection(db, 'directSales'), where('soldDateKey', '==', todayKey), limit(100))),
   ]);
 
   let pendingBookings = 0;
@@ -1410,6 +1521,18 @@ export async function computeAdminDashboardStats(): Promise<DashboardStats> {
     }
   }
 
+  let todayDirectSalesCount = 0;
+  let todayDirectSalesPaise = 0;
+  let todayDirectJarsSold = 0;
+  for (const d of directSalesSnap.docs) {
+    const s = d.data() as DirectSaleRecord;
+    todayDirectSalesCount += 1;
+    todayDirectSalesPaise += s.totalAmountPaise || 0;
+    todayDirectJarsSold += s.jars || 0;
+  }
+  todayRevenuePaise += todayDirectSalesPaise;
+  totalJarsDelivered += todayDirectJarsSold;
+
   let totalBilledPaise = 0;
   let totalPaidPaise = 0;
   let totalPendingBalancePaise = 0;
@@ -1439,6 +1562,9 @@ export async function computeAdminDashboardStats(): Promise<DashboardStats> {
     totalPendingBalancePaise,
     totalCustomers: customersSnap.size,
     activeDeliveryBoys,
+    todayDirectSalesCount,
+    todayDirectSalesPaise,
+    todayDirectJarsSold,
     updatedAt: Date.now(),
   };
 

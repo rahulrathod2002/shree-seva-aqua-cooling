@@ -188,7 +188,7 @@ service cloud.firestore {
           )
         );
 
-      // Delivery Boy status progression ONLY on their assigned booking
+      // Update by Delivery Boy
       allow update: if isDeliveryBoy()
         && resource.data.assignedDeliveryBoyUid == request.auth.uid
         && resource.data.status in ['ASSIGNED', 'OUT_FOR_DELIVERY']
@@ -199,7 +199,7 @@ service cloud.firestore {
         && request.resource.data.status in ['ASSIGNED', 'OUT_FOR_DELIVERY', 'DELIVERED']
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'deliveryOutcome', 'actualJarsDelivered', 'deliveryNotes',
-          'deliveredAt', 'collectionReportedPaise', 'collectionMethod',
+          'deliveredAt', 'deliveredTimeAMPM', 'collectionReportedPaise', 'collectionMethod',
           'finalWaterAmountPaise', 'finalDeliveryChargePaise', 'finalTotalPaise',
           'updatedAt'
         ]);
@@ -343,6 +343,30 @@ service cloud.firestore {
     match /auditLogs/{logId} {
       allow read: if isAdmin();
       allow create: if isAdmin() || isDeliveryBoy();
+      allow update, delete: if false;
+    }
+
+    // Direct / extra walk-in bottle sales (delivery boy creates own; admin reads all & creates)
+    match /directSales/{saleId} {
+      allow get, list: if isAdmin() || (isDeliveryBoy() && resource.data.soldByUid == request.auth.uid);
+
+      allow create: if isAdmin() || (
+        isDeliveryBoy()
+        && request.resource.data.soldByUid == request.auth.uid
+        && request.resource.data.soldByRole == 'deliveryBoy'
+        && isPosInt(request.resource.data.jars)
+        && request.resource.data.jars <= 500
+        && isNonNegInt(request.resource.data.unitPricePaise)
+        && isNonNegInt(request.resource.data.deliveryChargePaise)
+        && isNonNegInt(request.resource.data.totalAmountPaise)
+        && request.resource.data.totalAmountPaise == (
+          request.resource.data.jars * request.resource.data.unitPricePaise +
+          request.resource.data.deliveryChargePaise
+        )
+        && request.resource.data.soldTimeAMPM is string
+        && request.resource.data.paymentMethod in ['CASH', 'UPI', 'BANK_TRANSFER', 'OTHER']
+      );
+
       allow update, delete: if false;
     }
 

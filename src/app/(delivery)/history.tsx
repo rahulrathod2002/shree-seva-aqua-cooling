@@ -81,7 +81,9 @@ export default function DeliveryHistoryScreen() {
                 {bk.customerName} · {bk.actualJarsDelivered ?? bk.jars} jar(s)
               </Text>
               <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-                {bk.deliveredAt ? formatDateTimeDisplay(bk.deliveredAt) : bk.requiredDate}
+                {bk.deliveredAt
+                  ? `${formatDateTimeDisplay(bk.deliveredAt)}${bk.deliveredTimeAMPM ? ` (${bk.deliveredTimeAMPM})` : ''}`
+                  : bk.requiredDate}
                 {bk.collectionReportedPaise
                   ? ` · Collected ${formatINR(bk.collectionReportedPaise)}`
                   : ''}

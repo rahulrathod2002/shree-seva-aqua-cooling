@@ -11,6 +11,21 @@ export function addDays(date: Date, days: number): Date {
   return next;
 }
 
+/**
+ * Deterministic 12-hour AM/PM time string (e.g. "12:56 PM", "7:05 AM").
+ * Works consistently across Android Hermes, iOS, Web, and Node regardless of 24h device locale.
+ */
+export function formatTimeAMPM(ms: number | Date = Date.now()): string {
+  const d = ms instanceof Date ? ms : new Date(ms);
+  if (Number.isNaN(d.getTime())) return '';
+  let hours = d.getHours();
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  const meridiem = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12;
+  if (hours === 0) hours = 12;
+  return `${hours}:${minutes} ${meridiem}`;
+}
+
 export function formatDateDisplay(dateOrKey: string | number | Date): string {
   let d: Date;
   if (typeof dateOrKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateOrKey)) {
@@ -27,16 +42,13 @@ export function formatDateDisplay(dateOrKey: string | number | Date): string {
   });
 }
 
+/**
+ * Formats date + explicit 12-hour AM/PM time (e.g. "27 Dec 2026, 12:56 PM").
+ */
 export function formatDateTimeDisplay(ms: number): string {
   const d = new Date(ms);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  return `${formatDateDisplay(d)}, ${formatTimeAMPM(d)}`;
 }
 
 /**
@@ -54,6 +66,12 @@ export function generateBookingNumber(): string {
   const key = toDateKey().replace(/-/g, '');
   const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
   return `SS-${key}-${rand}`;
+}
+
+export function generateDirectSaleNumber(): string {
+  const key = toDateKey().replace(/-/g, '');
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `EX-${key}-${rand}`;
 }
 
 export function generateIdempotencyKey(prefix: string): string {

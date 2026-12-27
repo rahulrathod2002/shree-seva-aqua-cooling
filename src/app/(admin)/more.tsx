@@ -28,6 +28,7 @@ export default function AdminMoreScreen() {
   const [updateVisible, setUpdateVisible] = useState(false);
 
   const items: { label: string; icon: keyof typeof Ionicons.glyphMap; route: string }[] = [
+    { label: 'Extra / Walk-in Bottle Sales', icon: 'bag-add-outline', route: '/(admin)/extra-sales' },
     { label: 'Pricing Management', icon: 'pricetag-outline', route: '/(admin)/pricing' },
     { label: 'Daily Availability & Capacity', icon: 'calendar-number-outline', route: '/(admin)/availability' },
     { label: 'Promotional Banners', icon: 'images-outline', route: '/(admin)/banners' },

@@ -33,6 +33,13 @@ export default function DeliveryLayout() {
         }}
       />
       <Tabs.Screen
+        name="extra-sale"
+        options={{
+          title: 'Extra Sale',
+          tabBarIcon: ({ color, size }) => <Ionicons name="add-circle-outline" size={size} color={String(color)} />,
+        }}
+      />
+      <Tabs.Screen
         name="history"
         options={{
           title: 'History',

@@ -231,6 +231,9 @@ export default function CustomerBookingDetailScreen() {
         ) : null}
         <Text style={[Typography.micro, { color: colors.textMuted, marginTop: Spacing.sm }]}>
           Booked on {formatDateTimeDisplay(booking.createdAt)}
+          {booking.deliveredAt
+            ? `\nDelivered on ${formatDateTimeDisplay(booking.deliveredAt)}`
+            : ''}
         </Text>
       </Card>
 

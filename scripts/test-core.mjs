@@ -115,7 +115,21 @@ function run() {
   assert.equal(isNewerVersion('v1.0.0', '1.0.0'), false);
   assert.equal(isNewerVersion('v0.9.5', '1.0.0'), false);
 
-  console.log('ALL 9 CORE FINANCIAL, PRICING & UPDATER TESTS PASSED!');
+  // 10. Deterministic 12-hour AM/PM time formatter check
+  const formatTimeAMPM = (d) => {
+    let h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, '0');
+    const mer = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${h}:${m} ${mer}`;
+  };
+  assert.equal(formatTimeAMPM(new Date(2026, 11, 27, 0, 5)), '12:05 AM');
+  assert.equal(formatTimeAMPM(new Date(2026, 11, 27, 9, 30)), '9:30 AM');
+  assert.equal(formatTimeAMPM(new Date(2026, 11, 27, 12, 0)), '12:00 PM');
+  assert.equal(formatTimeAMPM(new Date(2026, 11, 27, 13, 45)), '1:45 PM');
+  assert.equal(formatTimeAMPM(new Date(2026, 11, 27, 23, 59)), '11:59 PM');
+
+  console.log('ALL 10 CORE FINANCIAL, PRICING, AM/PM & UPDATER TESTS PASSED!');
 }
 
 run();

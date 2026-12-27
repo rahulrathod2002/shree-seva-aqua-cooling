@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, Text, View } from 'react-native';
 
+import { PromoCarousel } from '@/components/PromoCarousel';
 import {
   Card,
   ScreenContainer,
@@ -11,9 +12,11 @@ import {
   SkeletonCard,
   ThemeToggleButton,
 } from '@/components/ui/primitives';
+import { DEFAULT_BANNERS } from '@/constants/business';
 import { Radius, Spacing, Typography } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { computeAdminDashboardStats } from '@/services/firestoreRepo';
+import { useAppConfigStore } from '@/stores/appConfigStore';
 import { useAuthStore } from '@/stores/authStore';
 import type { DashboardStats } from '@/types/models';
 import { formatINR } from '@/utils/money';
@@ -21,6 +24,8 @@ import { formatINR } from '@/utils/money';
 export default function AdminDashboardScreen() {
   const { colors, isDark } = useAppTheme();
   const profile = useAuthStore((s) => s.profile);
+  const banners = useAppConfigStore((s) => s.banners);
+  const carouselBanners = banners.length > 0 ? banners : DEFAULT_BANNERS;
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -106,6 +111,14 @@ export default function AdminDashboardScreen() {
       bg: colors.primaryContainer,
     },
     {
+      label: 'Extra Sales Today',
+      value: String(stats?.todayDirectSalesCount ?? 0),
+      icon: 'bag-add-outline',
+      color: colors.success,
+      bg: colors.successBg,
+      onPress: () => router.push('/(admin)/extra-sales' as never),
+    },
+    {
       label: 'Active Partners',
       value: String(stats?.activeDeliveryBoys ?? 0),
       icon: 'people-outline',
@@ -161,6 +174,12 @@ export default function AdminDashboardScreen() {
           <ThemeToggleButton />
         </View>
       </View>
+
+      {/* Promotional Carousel with Shree Seva Aqua Cooling Banner right above Pending Balances */}
+      <PromoCarousel
+        banners={carouselBanners}
+        onBannerPress={() => router.push('/(admin)/banners')}
+      />
 
       <LinearGradient
         colors={isDark ? ['#0C3550', '#0A253A'] : ['#0369A1', '#0284C7']}
@@ -237,6 +256,7 @@ export default function AdminDashboardScreen() {
       <SectionHeader title="Quick Management" />
       <View style={{ gap: Spacing.sm }}>
         {[
+          { label: 'Extra / Walk-in Bottle Sales', icon: 'bag-add-outline' as const, path: '/(admin)/extra-sales' },
           { label: 'Event & Bulk Bookings', icon: 'sparkles-outline' as const, path: '/(admin)/bookings?event=1' },
           { label: 'Modification & Complaints', icon: 'chatbox-ellipses-outline' as const, path: '/(admin)/requests' },
           { label: 'Pricing Configuration', icon: 'pricetag-outline' as const, path: '/(admin)/pricing' },

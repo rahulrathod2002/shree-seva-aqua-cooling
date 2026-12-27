@@ -113,6 +113,7 @@ export interface BookingRecord {
   deliveryOutcome?: DeliveryOutcome;
   deliveryNotes?: string;
   deliveredAt?: number;
+  deliveredTimeAMPM?: string;
   collectionReportedPaise?: number;
   collectionMethod?: PaymentMethod;
   finalWaterAmountPaise?: number;
@@ -128,6 +129,7 @@ export interface BookingRecord {
   cancellationReason?: string;
   cancelledBy?: 'CUSTOMER' | 'ADMIN';
 
+  bookedTimeAMPM?: string;
   idempotencyKey: string;
   createdAt: number;
   updatedAt: number;
@@ -147,9 +149,34 @@ export interface DeliveryRecord {
   collectionReportedPaise: number;
   collectionMethod?: PaymentMethod;
   deliveredAt: number;
+  deliveredTimeAMPM?: string;
   verifiedByAdmin: boolean;
   createdAt: number;
   updatedAt: number;
+}
+
+export interface DirectSaleRecord {
+  id: string;
+  saleNumber: string;
+  customerName: string;
+  customerPhone?: string;
+  jars: number;
+  unitPricePaise: number;
+  deliveryChargePaise: number;
+  totalAmountPaise: number;
+  amountPaidPaise: number;
+  pendingAmountPaise: number;
+  paymentMethod: PaymentMethod;
+  notes?: string;
+  soldByUid: string;
+  soldByRole: UserRole;
+  soldByCode?: string;
+  soldByName: string;
+  soldAt: number;
+  soldDateKey: string;
+  soldTimeAMPM: string;
+  idempotencyKey: string;
+  createdAt: number;
 }
 
 export interface PaymentRecord {
@@ -167,6 +194,7 @@ export interface PaymentRecord {
   recordedByName: string;
   idempotencyKey: string;
   paidAt: number;
+  paidTimeAMPM?: string;
   createdAt: number;
 }
 
@@ -186,6 +214,7 @@ export interface LedgerEntryRecord {
   method?: PaymentMethod;
   description: string;
   occurredAt: number;
+  occurredTimeAMPM?: string;
   createdByUid: string;
   createdAt: number;
 }
@@ -313,5 +342,8 @@ export interface DashboardStats {
   totalPendingBalancePaise: number;
   totalCustomers: number;
   activeDeliveryBoys: number;
+  todayDirectSalesCount: number;
+  todayDirectSalesPaise: number;
+  todayDirectJarsSold: number;
   updatedAt: number;
 }

@@ -18,7 +18,7 @@ import { useAppTheme } from '@/hooks/use-theme';
 import { getCustomerBookingsPage } from '@/services/firestoreRepo';
 import { useAuthStore } from '@/stores/authStore';
 import type { BookingRecord, BookingStatus } from '@/types/models';
-import { formatDateDisplay } from '@/utils/date';
+import { formatDateDisplay, formatTimeAMPM } from '@/utils/date';
 import { formatINR } from '@/utils/money';
 
 const FILTERS: { key: BookingStatus | 'ALL'; label: string }[] = [
@@ -160,7 +160,8 @@ export default function MyBookingsScreen() {
               <Text
                 numberOfLines={1}
                 style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
-                {formatDateDisplay(bk.requiredDate)} · {bk.preferredTimeSlot} · {bk.deliveryAddress}
+                {formatDateDisplay(bk.requiredDate)} · {bk.preferredTimeSlot} · Booked{' '}
+                {bk.bookedTimeAMPM || formatTimeAMPM(bk.createdAt)}
               </Text>
               <View
                 style={{

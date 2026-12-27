@@ -1,7 +1,7 @@
 # Shree Seva Aqua Cooling
 
 <p align="center">
-  <img src="./assets/images/brand/shree-banner.jpg" alt="Shree Seva Aqua Cooling Banner" width="100%" />
+  <img src="./assets/images/Shree%20Seva%20Aqua%20Cooling%20Banner.png" alt="Shree Seva Aqua Cooling Banner" width="100%" />
 </p>
 
 <p align="center">

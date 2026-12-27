@@ -27,6 +27,12 @@ Last updated: 2026-12-27
 - **GitHub Actions Direct Signed APK Workflow**: Created `.github/workflows/android-release.yml` to verify checks, prebuild Android, sign APK with GitHub Secrets keystore, verify signature with `apksigner`, compute SHA-256, and publish directly to GitHub Releases. Updated `ANDROID_BUILD.md` with step-by-step keystore & secrets setup.
 - **Live Firebase Connectivity Verified**: Public read of `businessSettings/public` succeeded; unauthenticated read of `adminUsers/{uid}` and write to `businessSettings/public` were denied by live `firestore.rules`; Auth API endpoint returned HTTP 200.
 
+## Updates (2026-12-27 — AM/PM Timestamps, Extra/Walk-in Sales & Admin Banner Carousel)
+
+- **AM/PM Timestamps Everywhere**: Added deterministic `formatTimeAMPM()` and updated `formatDateTimeDisplay()` to always use 12-hour `AM`/`PM`. Captured `bookedTimeAMPM`, `deliveredTimeAMPM`, `paidTimeAMPM`, `occurredTimeAMPM`, and `soldTimeAMPM` across bookings, deliveries, payments, ledger entries, direct sales, notifications, and audit logs.
+- **Extra / Walk-in Bottle Sales (`directSales`)**: Added Firestore collection, deployed strict RBAC rules (delivery boy creates own, admin views all/creates, immutable `update/delete: false`) & composite indexes, added **Extra Sale** tab for Delivery Boys (`src/app/(delivery)/extra-sale.tsx`), and **Extra / Walk-in Sales** screen for Admin (`src/app/(admin)/extra-sales.tsx`). Included in Admin today's revenue & jars delivered KPIs.
+- **Admin Banner Carousel**: Wired `assets/images/Shree Seva Aqua Cooling Banner.png` directly into `PromoCarousel` and placed it right above **Total Pending Customer Balances** on the Admin Dashboard (`src/app/(admin)/index.tsx`).
+
 ## Pending External Owner Actions
 
 1. **GitHub Keystore & Secrets**: Generate `shree-seva-release.keystore` locally, base64-encode it, and add the secrets listed in `ANDROID_BUILD.md` to your GitHub repository.

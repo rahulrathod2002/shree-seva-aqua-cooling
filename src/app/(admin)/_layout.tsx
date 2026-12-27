@@ -74,6 +74,7 @@ export default function AdminLayout() {
       <Tabs.Screen name="settings" options={{ ...hiddenOpts, title: 'Business Settings' }} />
       <Tabs.Screen name="banners" options={{ ...hiddenOpts, title: 'Promotional Banners' }} />
       <Tabs.Screen name="requests" options={{ ...hiddenOpts, title: 'Requests & Complaints' }} />
+      <Tabs.Screen name="extra-sales" options={{ ...hiddenOpts, title: 'Extra / Walk-in Sales' }} />
       <Tabs.Screen name="audit-logs" options={{ ...hiddenOpts, title: 'Audit Logs' }} />
     </Tabs>
   );

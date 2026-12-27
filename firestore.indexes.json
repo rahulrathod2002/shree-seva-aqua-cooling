@@ -113,6 +113,22 @@
         { "fieldPath": "customerId", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "directSales",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "soldByUid", "order": "ASCENDING" },
+        { "fieldPath": "soldAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "directSales",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "soldDateKey", "order": "ASCENDING" },
+        { "fieldPath": "soldAt", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

@@ -23,7 +23,7 @@ import {
 } from '@/services/firestoreRepo';
 import { useAuthStore } from '@/stores/authStore';
 import type { BookingRecord, PaymentMethod } from '@/types/models';
-import { formatDateDisplay } from '@/utils/date';
+import { formatDateDisplay, formatTimeAMPM } from '@/utils/date';
 import { formatINR, paiseToRupees, rupeesToPaise } from '@/utils/money';
 
 export default function DeliveryDetailScreen() {
@@ -151,6 +151,9 @@ export default function DeliveryDetailScreen() {
         <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
           {booking.customerPhone} · {formatDateDisplay(booking.requiredDate)} ({booking.preferredTimeSlot})
         </Text>
+        <Text style={[Typography.micro, { color: colors.textMuted, marginTop: 2 }]}>
+          Booked at {booking.bookedTimeAMPM || formatTimeAMPM(booking.createdAt)}
+        </Text>
         <Text style={[Typography.body, { color: colors.text, marginTop: Spacing.sm }]}>
           {booking.deliveryAddress}
         </Text>
@@ -257,7 +260,7 @@ export default function DeliveryDetailScreen() {
         <BannerNotice
           tone="success"
           title="Delivery Recorded"
-          message={`Outcome: ${booking.deliveryOutcome || booking.status}. Actual jars delivered: ${booking.actualJarsDelivered ?? booking.jars}.`}
+          message={`Outcome: ${booking.deliveryOutcome || booking.status}. Actual jars delivered: ${booking.actualJarsDelivered ?? booking.jars}.${booking.deliveredAt ? ` Time: ${booking.deliveredTimeAMPM || formatTimeAMPM(booking.deliveredAt)}` : ''}`}
         />
       )}
     </ScreenContainer>
