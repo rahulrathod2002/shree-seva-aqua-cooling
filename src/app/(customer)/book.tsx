@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, Switch, Text, View } from 'react-native';
 
 import {
   BannerNotice,
@@ -36,6 +36,8 @@ export default function BookWaterScreen() {
   const profile = useAuthStore((s) => s.profile);
   const customer = useAuthStore((s) => s.customer);
   const settings = useAppConfigStore((s) => s.settings);
+  const loadConfig = useAppConfigStore((s) => s.loadConfig);
+  const [refreshing, setRefreshing] = useState(false);
 
   const [jarsText, setJarsText] = useState('2');
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('REGULAR');
@@ -206,7 +208,19 @@ export default function BookWaterScreen() {
   };
 
   return (
-    <ScreenContainer contentStyle={{ paddingTop: Spacing.md }}>
+    <ScreenContainer
+      contentStyle={{ paddingTop: Spacing.md }}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={async () => {
+            setRefreshing(true);
+            await Promise.all([loadConfig(true), loadAvail(requiredDate)]);
+            setRefreshing(false);
+          }}
+          tintColor={colors.primary}
+        />
+      }>
       <Text style={[Typography.title, { color: colors.text }]}>
         {isEventBooking ? 'Event / Function Booking' : 'Book Water Jars'}
       </Text>
