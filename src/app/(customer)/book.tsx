@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, Switch, Text, View } from 'react-native';
 
 import {
@@ -491,7 +491,7 @@ export default function BookWaterScreen() {
         {deliveryType === 'URGENT' ? (
           <View style={{ marginBottom: Spacing.md }}>
             <Text style={[Typography.caption, { color: colors.textSecondary, marginBottom: 6 }]}>
-              Urgent Delivery Time (in minutes) *
+              Special Delivery Time (in minutes) *
             </Text>
             <View
               style={{
