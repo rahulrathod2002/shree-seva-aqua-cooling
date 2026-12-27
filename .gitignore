@@ -31,7 +31,20 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
+
+# Firebase / Android secrets
+google-services.json
+GoogleService-Info.plist
+*serviceAccount*.json
+*firebase-adminsdk*.json
+*.keystore
+signing.properties
+
+# Release artifacts
+*.apk
+*.aab
 
 # typescript
 *.tsbuildinfo

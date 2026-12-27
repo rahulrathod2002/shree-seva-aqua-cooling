@@ -1,0 +1,354 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Admin access is NEVER read from a user-editable field.
+    // Only owner-provisioned docs in /adminUsers/{uid} (or custom claim admin==true) grant admin rights.
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
+      );
+    }
+
+    function isDeliveryBoy() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/deliveryBoys/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/deliveryBoys/$(request.auth.uid)).data.active == true;
+    }
+
+    function isActiveCustomer() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/customers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.active == true;
+    }
+
+    function isNonNegInt(value) {
+      return value is int && value >= 0;
+    }
+
+    function isPosInt(value) {
+      return value is int && value > 0;
+    }
+
+    // Owner-provisioned admin registry. Clients can NEVER write here.
+    match /adminUsers/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // Minimal user identity profile
+    match /users/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+
+      // Self-registration is strictly restricted to the customer role
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'customer'
+        && request.resource.data.active == true
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() >= 10
+        && request.resource.data.email == request.auth.token.email
+        && !('deliveryBoyCode' in request.resource.data);
+
+      // Admin can create delivery boy / customer profiles
+      allow create: if isAdmin();
+
+      // Customer can update only personal contact fields; never role/active/uid/email
+      allow update: if (isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'address', 'updatedAt'])
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.active == resource.data.active
+        && request.resource.data.uid == resource.data.uid)
+        || isAdmin();
+
+      allow delete: if false;
+    }
+
+    // Customer financial summary + profile (isolated from delivery boys and other customers)
+    match /customers/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+
+      // Customer initializes their own record with strictly zero financial counters
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.active == true
+        && request.resource.data.totalJarsDelivered == 0
+        && request.resource.data.totalDeliveries == 0
+        && request.resource.data.totalBilledPaise == 0
+        && request.resource.data.totalPaidPaise == 0
+        && request.resource.data.totalRefundsAdjustmentsPaise == 0
+        && request.resource.data.balancePaise == 0;
+
+      allow create: if isAdmin();
+
+      // Customer can edit ONLY profile fields; NEVER financial fields or active flag
+      allow update: if (isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'address', 'updatedAt'])
+        && request.resource.data.active == resource.data.active
+        && request.resource.data.balancePaise == resource.data.balancePaise
+        && request.resource.data.totalBilledPaise == resource.data.totalBilledPaise
+        && request.resource.data.totalPaidPaise == resource.data.totalPaidPaise)
+        || isAdmin();
+
+      allow delete: if false;
+    }
+
+    // Delivery boy profiles (managed solely by admin)
+    match /deliveryBoys/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Code -> authEmail lookup for Delivery Boy ID login (no PII, no list for non-admins)
+    match /deliveryBoyCodes/{code} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Bookings
+    match /bookings/{bookingId} {
+      allow get: if isAdmin()
+        || (isSignedIn() && resource.data.customerId == request.auth.uid)
+        || (isDeliveryBoy() && resource.data.assignedDeliveryBoyUid == request.auth.uid);
+
+      allow list: if isAdmin()
+        || (isSignedIn() && resource.data.customerId == request.auth.uid)
+        || (isDeliveryBoy() && resource.data.assignedDeliveryBoyUid == request.auth.uid);
+
+      allow create: if isAdmin() || (
+        isActiveCustomer()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.ledgerSynced == false
+        && !('assignedDeliveryBoyUid' in request.resource.data)
+        && isPosInt(request.resource.data.jars)
+        && request.resource.data.jars <= 500
+        && request.resource.data.deliveryType in ['REGULAR', 'URGENT']
+        && isNonNegInt(request.resource.data.jarPricePaise)
+        && isNonNegInt(request.resource.data.deliveryRatePaise)
+        && isNonNegInt(request.resource.data.additionalChargePaise)
+        && request.resource.data.additionalChargePaise == 0
+        && isNonNegInt(request.resource.data.waterAmountPaise)
+        && request.resource.data.waterAmountPaise == request.resource.data.jars * request.resource.data.jarPricePaise
+        && isNonNegInt(request.resource.data.deliveryChargePaise)
+        && request.resource.data.deliveryChargePaise == request.resource.data.jars * request.resource.data.deliveryRatePaise
+        && request.resource.data.orderTotalPaise == request.resource.data.waterAmountPaise + request.resource.data.deliveryChargePaise
+      );
+
+      // Customer edit/cancel ONLY while PENDING
+      allow update: if isActiveCustomer()
+        && resource.data.customerId == request.auth.uid
+        && resource.data.status == 'PENDING'
+        && request.resource.data.customerId == resource.data.customerId
+        && request.resource.data.jarPricePaise == resource.data.jarPricePaise
+        && request.resource.data.deliveryRatePaise == resource.data.deliveryRatePaise
+        && request.resource.data.additionalChargePaise == resource.data.additionalChargePaise
+        && request.resource.data.ledgerSynced == false
+        && !('assignedDeliveryBoyUid' in request.resource.data)
+        && (
+          (
+            request.resource.data.status == 'PENDING'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'deliveryAddress', 'jars', 'deliveryType', 'requiredDate',
+              'preferredTimeSlot', 'specialInstructions', 'distanceOutsideUrgentRadius',
+              'needsRateConfirmation', 'eventName', 'eventDate', 'eventDeliveriesCount',
+              'isSpecialAdvanceRequest', 'waterAmountPaise', 'deliveryChargePaise',
+              'orderTotalPaise', 'updatedAt'
+            ])
+            && isPosInt(request.resource.data.jars)
+            && request.resource.data.jars <= 500
+            && request.resource.data.waterAmountPaise == request.resource.data.jars * request.resource.data.jarPricePaise
+            && request.resource.data.deliveryChargePaise == request.resource.data.jars * request.resource.data.deliveryRatePaise
+            && request.resource.data.orderTotalPaise == request.resource.data.waterAmountPaise + request.resource.data.deliveryChargePaise
+          )
+          ||
+          (
+            request.resource.data.status == 'CANCELLED'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'cancelledBy', 'cancellationReason', 'updatedAt'
+            ])
+            && request.resource.data.cancelledBy == 'CUSTOMER'
+          )
+        );
+
+      // Delivery Boy status progression ONLY on their assigned booking
+      allow update: if isDeliveryBoy()
+        && resource.data.assignedDeliveryBoyUid == request.auth.uid
+        && resource.data.status in ['ASSIGNED', 'OUT_FOR_DELIVERY']
+        && request.resource.data.assignedDeliveryBoyUid == resource.data.assignedDeliveryBoyUid
+        && request.resource.data.customerId == resource.data.customerId
+        && request.resource.data.ledgerSynced == resource.data.ledgerSynced
+        && request.resource.data.orderTotalPaise == resource.data.orderTotalPaise
+        && request.resource.data.status in ['ASSIGNED', 'OUT_FOR_DELIVERY', 'DELIVERED']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'deliveryOutcome', 'actualJarsDelivered', 'deliveryNotes',
+          'deliveredAt', 'collectionReportedPaise', 'collectionMethod',
+          'finalWaterAmountPaise', 'finalDeliveryChargePaise', 'finalTotalPaise',
+          'updatedAt'
+        ]);
+
+      // Admin full management
+      allow update: if isAdmin();
+
+      // Only customer on their own PENDING booking or admin can delete
+      allow delete: if isAdmin() || (
+        isActiveCustomer()
+        && resource.data.customerId == request.auth.uid
+        && resource.data.status == 'PENDING'
+      );
+    }
+
+    // Delivery completion records (immutable once created except admin verification)
+    match /deliveries/{bookingId} {
+      allow get: if isAdmin()
+        || (isSignedIn() && resource.data.customerId == request.auth.uid)
+        || (isDeliveryBoy() && resource.data.deliveryBoyUid == request.auth.uid);
+
+      allow list: if isAdmin()
+        || (isSignedIn() && resource.data.customerId == request.auth.uid)
+        || (isDeliveryBoy() && resource.data.deliveryBoyUid == request.auth.uid);
+
+      allow create: if isAdmin() || (
+        isDeliveryBoy()
+        && request.resource.data.deliveryBoyUid == request.auth.uid
+        && request.resource.data.verifiedByAdmin == false
+        && request.resource.data.bookingId == bookingId
+        && get(/databases/$(database)/documents/bookings/$(bookingId)).data.assignedDeliveryBoyUid == request.auth.uid
+      );
+
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // Payments (immutable financial records; admin writes only)
+    match /payments/{paymentId} {
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isAdmin()
+        && isPosInt(request.resource.data.amountPaise)
+        && request.resource.data.customerId is string
+        && request.resource.data.method in ['CASH', 'UPI', 'BANK_TRANSFER', 'OTHER']
+        && request.resource.data.type in ['PAYMENT', 'ADVANCE', 'REFUND', 'ADJUSTMENT'];
+      allow update, delete: if false;
+    }
+
+    // Immutable ledger entries (admin writes only)
+    match /ledgerEntries/{entryId} {
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isAdmin()
+        && isPosInt(request.resource.data.amountPaise)
+        && request.resource.data.customerId is string
+        && request.resource.data.entryType in ['CHARGE', 'PAYMENT', 'REFUND', 'ADJUSTMENT']
+        && request.resource.data.direction in ['DEBIT', 'CREDIT'];
+      allow update, delete: if false;
+    }
+
+    // Public business settings (cached locally by clients)
+    match /businessSettings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Promotional banners (cached locally by clients)
+    match /banners/{bannerId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Daily availability & slot capacities
+    match /availability/{dateKey} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() || (
+        isActiveCustomer()
+        && request.resource.data.status == 'AVAILABLE'
+        && request.resource.data.date == dateKey
+        && request.resource.data.bookedPerSlot.MORNING is int
+        && request.resource.data.bookedPerSlot.AFTERNOON is int
+        && request.resource.data.bookedPerSlot.EVENING is int
+        && (
+          request.resource.data.bookedPerSlot.MORNING +
+          request.resource.data.bookedPerSlot.AFTERNOON +
+          request.resource.data.bookedPerSlot.EVENING
+        ) == 1
+      );
+      allow update: if isAdmin() || (
+        isActiveCustomer()
+        && resource.data.status in ['AVAILABLE', 'LIMITED']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookedPerSlot', 'updatedAt'])
+        && request.resource.data.bookedPerSlot.MORNING >= resource.data.bookedPerSlot.MORNING
+        && request.resource.data.bookedPerSlot.AFTERNOON >= resource.data.bookedPerSlot.AFTERNOON
+        && request.resource.data.bookedPerSlot.EVENING >= resource.data.bookedPerSlot.EVENING
+        && (
+          request.resource.data.bookedPerSlot.MORNING +
+          request.resource.data.bookedPerSlot.AFTERNOON +
+          request.resource.data.bookedPerSlot.EVENING
+        ) == (
+          resource.data.bookedPerSlot.MORNING +
+          resource.data.bookedPerSlot.AFTERNOON +
+          resource.data.bookedPerSlot.EVENING + 1
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // In-app notifications
+    match /notifications/{notificationId} {
+      allow get, list: if isAdmin()
+        || (isSignedIn() && resource.data.recipientUid == request.auth.uid);
+
+      allow create: if isAdmin()
+        || (isActiveCustomer() && request.resource.data.recipientRole == 'ADMIN')
+        || (isDeliveryBoy() && request.resource.data.recipientRole in ['ADMIN', 'CUSTOMER']);
+
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.recipientUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // Modification, cancellation, and complaint requests after confirmation/delivery
+    match /modificationRequests/{requestId} {
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+
+      allow create: if isActiveCustomer()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.type in ['MODIFY', 'CANCEL', 'COMPLAINT'];
+
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // Immutable audit logs
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() || isDeliveryBoy();
+      allow update, delete: if false;
+    }
+
+    // Aggregated dashboard stats (single read for admin overview)
+    match /appMeta/{docId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

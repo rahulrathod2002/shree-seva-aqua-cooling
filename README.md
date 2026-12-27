@@ -1,56 +1,66 @@
-# Welcome to your Expo app 👋
+# Shree Seva Aqua Cooling
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+<p align="center">
+  <strong>Complete Production-Ready Water Delivery & Booking Management Android Application</strong><br/>
+  Panchal Nagar, Diggi Road, Omerga, Maharashtra, India
+</p>
 
-## Get started
+<p align="center">
+  <a href="https://github.com/rahulrathod2002/shree-seva-aqua-cooling/releases/latest">
+    <img src="https://img.shields.io/badge/Download_APK-Latest_Release-0284C7?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest Android APK" />
+  </a>
+</p>
 
-1. Install dependencies
+> **Direct Download:** [Download Latest Signed Android APK](https://github.com/rahulrathod2002/shree-seva-aqua-cooling/releases/latest)
+> *(Updates are also detected automatically inside the app with a direct Download & Install button.)*
 
-   ```bash
-   npm install
-   ```
+---
 
-2. Start the app
+## Features
 
-   ```bash
-   npx expo start
-   ```
+- **Customer App**: Email/Password auth, 16:9 auto-sliding promotional carousel, Regular & Urgent water jar booking (with 1.5 km radius check), Event/Festival bookings with 24-hour advance notice warning, live slot availability, single consolidated clickable Balance Card, immutable financial ledger, payment & delivery history, edit/cancel pending bookings, post-confirmation modification requests, profile management, Light/Dark/System theme.
+- **Admin Console**: Live dashboard KPIs, booking search/filter/confirmation/rejection/editing, delivery partner assignment, customer management & account ledger, record Cash/UPI/Bank Transfer/Advance/Refund/Adjustment payments, Delivery Boy account creation (`DB001` ID + Password via secondary Firebase Auth session), dynamic pricing management, daily availability & slot capacity control, promotional banner CMS, business settings, modification/complaint resolution, immutable audit logs.
+- **Delivery Boy App**: Login with unique Delivery Boy ID + Password, view ONLY assigned orders (no access to other customers/revenue), one-tap call customer, mark Out for Delivery, record Full/Partial delivery & collection reported, report Customer Unavailable / Failed delivery with notes, delivery history.
+- **Water Purifier Transparency**: Treats **TDS Control** and **Ozone Treatment (Ozonation)** as separate stages (ozonation does not reduce TDS). **UV Purification** is accurately marked as an **Upcoming Feature**.
+- **In-App GitHub Release Updater**: Checks GitHub Releases API for newer versions and downloads/launches the signed Android APK installer directly from inside the app.
+- **Firebase Spark Free-Tier Optimized**: Zero Cloud Functions, zero Cloud Storage buckets, zero Phone Auth SMS billing. Uses `firestore.rules`, `firestore.indexes.json`, local caching with TTL, pagination, one-time queries, and deterministic idempotent ledger IDs.
 
-In the output, you'll find options to open the app in a
+## Tech Stack
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- **Mobile**: React Native 0.88, Expo SDK 58, TypeScript 6, Expo Router v58 (declarative `Stack.Protected`), React Hook Form, Zod v4, Zustand, Expo Image, Expo Linear Gradient, Expo Notifications, Expo File System, Expo Intent Launcher
+- **Backend**: Firebase Authentication (Email/Password) + Cloud Firestore (`asia-south1`, Mumbai)
+- **Build**: EAS Build (`android.buildType: apk`) / signed Android release APK
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Documentation
 
-## Get a fresh project
+1. [SETUP.md](./SETUP.md) — Local development setup
+2. [FIREBASE_SETUP.md](./FIREBASE_SETUP.md) — Firebase configuration & initial Admin provisioning
+3. [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) — Firestore collections, fields, and invariants
+4. [SECURITY.md](./SECURITY.md) — Security model, RBAC, and Firestore rules
+5. [FREE_TIER_OPTIMIZATION.md](./FREE_TIER_OPTIMIZATION.md) — Spark free-tier read/write budgets (100 / 500 / 1,000 customers)
+6. [CUSTOMER_GUIDE.md](./CUSTOMER_GUIDE.md) — Customer manual
+7. [ADMIN_GUIDE.md](./ADMIN_GUIDE.md) — Admin manual
+8. [DELIVERY_BOY_GUIDE.md](./DELIVERY_BOY_GUIDE.md) — Delivery Partner manual
+9. [ANDROID_BUILD.md](./ANDROID_BUILD.md) — Building & signing the release APK
+10. [RELEASE_PROCESS.md](./RELEASE_PROCESS.md) — Publishing GitHub Releases
+11. [DEVELOPMENT_PROGRESS.md](./DEVELOPMENT_PROGRESS.md) — Execution log
 
-When you're ready, run:
+## Quick Start
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env.local   # fill in Firebase web config
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Verification
 
-### Other setup steps
+```bash
+npx tsc --noEmit
+npx expo lint
+node scripts/test-core.mjs
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## License
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+MIT — see [LICENSE](./LICENSE).
