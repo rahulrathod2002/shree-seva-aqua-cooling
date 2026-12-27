@@ -75,6 +75,12 @@ function run() {
   assert.equal(order.orderTotalPaise, 22500, 'Order total should be ₹225 (22500 paise)');
   assert.equal(calcBalance(order.orderTotalPaise, rupeesToPaise(100)), 12500, 'Outstanding must be ₹125');
 
+  // 1b. Production default ₹20 jar price check (qty 3, regular ₹20/jar -> ₹60 water + ₹60 delivery = ₹120)
+  const prodDefault = calculateBookingPrice(3, 'REGULAR', { ...testPricing, jarPricePaise: 2000 });
+  assert.equal(prodDefault.waterAmountPaise, 6000, 'Water amount at ₹20/jar × 3 should be ₹60');
+  assert.equal(prodDefault.deliveryChargePaise, 6000, 'Delivery charge at ₹20/jar × 3 should be ₹60');
+  assert.equal(prodDefault.orderTotalPaise, 12000, 'Total should be ₹120');
+
   // 2. Urgent delivery pricing
   const urgent = calculateBookingPrice(3, 'URGENT', testPricing);
   assert.equal(urgent.waterAmountPaise, 7500);

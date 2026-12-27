@@ -18,7 +18,7 @@ export const BUSINESS_DEFAULTS: BusinessSettings = {
   promotionalMessage:
     'Book your water jars one day in advance for guaranteed timely delivery across Omerga.',
   pricing: {
-    jarPricePaise: 2500, // Admin-configurable; initial default ₹25 (editable in Admin Pricing)
+    jarPricePaise: 2000, // Admin-configurable; default ₹20 per jar (editable in Admin Pricing)
     regularDeliveryChargePaise: 2000, // ₹20 per jar
     urgentDeliveryChargePaise: 3000, // ₹30 per jar
     urgentRadiusKm: 1.5,
@@ -134,8 +134,8 @@ export const DELIVERY_TYPE_LABELS: Record<DeliveryType, string> = {
 
 export const CACHE_KEYS = {
   THEME: '@ssac_theme_pref',
-  SETTINGS: '@ssac_business_settings_v2',
-  SETTINGS_TS: '@ssac_business_settings_ts_v2',
+  SETTINGS: '@ssac_business_settings_v3',
+  SETTINGS_TS: '@ssac_business_settings_ts_v3',
   BANNERS: '@ssac_banners_v4',
   BANNERS_TS: '@ssac_banners_ts_v4',
 } as const;

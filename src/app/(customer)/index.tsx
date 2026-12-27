@@ -321,26 +321,61 @@ export default function CustomerHomeScreen() {
         actionLabel="Learn More"
         onAction={() => router.push('/shared/contact')}
       />
-      <Card style={{ flexDirection: 'row', gap: Spacing.md, alignItems: 'center' }}>
-        <View
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: 24,
-            backgroundColor: colors.accentContainer,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          <Ionicons name="shield-checkmark" size={24} color={colors.accent} />
+      <Card style={{ gap: Spacing.sm }}>
+        <View style={{ flexDirection: 'row', gap: Spacing.md, alignItems: 'center' }}>
+          <View
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 24,
+              backgroundColor: colors.accentContainer,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <Ionicons name="shield-checkmark" size={24} color={colors.accent} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[Typography.bodyStrong, { color: colors.text }]}>
+              TDS Control Active
+            </Text>
+            <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
+              Balanced mineral taste with dedicated TDS control. Ozonation does not reduce TDS;
+              both Ozone Treatment and UV Purification are upcoming features.
+            </Text>
+          </View>
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[Typography.bodyStrong, { color: colors.text }]}>
-            TDS Control Active
-          </Text>
-          <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
-            Balanced mineral taste with dedicated TDS control. Ozone treatment and UV purification
-            are upcoming features.
-          </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, marginTop: 2 }}>
+          <View
+            style={{
+              backgroundColor: colors.successBg,
+              paddingHorizontal: 10,
+              paddingVertical: 4,
+              borderRadius: Radius.pill,
+            }}>
+            <Text style={[Typography.micro, { color: colors.success }]}>TDS Control · Active</Text>
+          </View>
+          <View
+            style={{
+              backgroundColor: colors.warningBg,
+              paddingHorizontal: 10,
+              paddingVertical: 4,
+              borderRadius: Radius.pill,
+            }}>
+            <Text style={[Typography.micro, { color: colors.warning }]}>
+              Ozone Treatment · Upcoming
+            </Text>
+          </View>
+          <View
+            style={{
+              backgroundColor: colors.warningBg,
+              paddingHorizontal: 10,
+              paddingVertical: 4,
+              borderRadius: Radius.pill,
+            }}>
+            <Text style={[Typography.micro, { color: colors.warning }]}>
+              UV Purification · Upcoming
+            </Text>
+          </View>
         </View>
       </Card>
     </ScreenContainer>
