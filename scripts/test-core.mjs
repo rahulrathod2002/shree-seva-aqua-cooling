@@ -59,7 +59,7 @@ function run() {
   const actualPricing = {
     jarPricePaise: 2000, // Actual jar price: ₹20
     regularDeliveryChargePaise: 2000, // ₹20 per jar
-    urgentDeliveryChargePaise: 3000, // ₹30 per jar (within 1.5 km)
+    urgentDeliveryChargePaise: 1000, // ₹10 per jar inside 1.5 km
     urgentRadiusKm: 1.5,
     bulkMinJars: 20,
     bulkDiscountPerJarPaise: 200, // ₹2 off
@@ -80,11 +80,11 @@ function run() {
   assert.equal(prodDefault.deliveryChargePaise, 6000, 'Delivery charge at ₹20/jar × 3 should be ₹60');
   assert.equal(prodDefault.orderTotalPaise, 12000, 'Total should be ₹120');
 
-  // 2. Urgent delivery pricing (₹20 water + ₹30 delivery per jar)
+  // 2. Urgent delivery pricing inside 1.5 km (₹20 water + ₹10 delivery = ₹30/jar)
   const urgent = calculateBookingPrice(3, 'URGENT', actualPricing);
   assert.equal(urgent.waterAmountPaise, 6000);
-  assert.equal(urgent.deliveryChargePaise, 9000);
-  assert.equal(urgent.orderTotalPaise, 15000);
+  assert.equal(urgent.deliveryChargePaise, 3000);
+  assert.equal(urgent.orderTotalPaise, 9000);
 
   // 3. Partial delivery (ordered 5, delivered 3)
   const partial = calculateBookingPrice(3, 'REGULAR', actualPricing);
@@ -101,10 +101,10 @@ function run() {
   assert.equal(calcBalance(20000, 30000), -10000);
 
   // 6. Multiple deliveries + multiple payments + refund adjustment
-  const totalBilled = 20000 + 15000 + 12000; // ₹470
+  const totalBilled = 20000 + 9000 + 12000; // ₹410
   const totalPaid = 10000 + 20000; // ₹300
   const refundAdj = 2000; // ₹20 refund adjustment
-  assert.equal(calcBalance(totalBilled, totalPaid, refundAdj), 19000);
+  assert.equal(calcBalance(totalBilled, totalPaid, refundAdj), 13000);
 
   // 7. Floating-point safety check (0.1 + 0.2)
   assert.equal(rupeesToPaise(0.1) + rupeesToPaise(0.2), 30);

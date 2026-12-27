@@ -4,7 +4,7 @@
 
 1. Sign in on the main Login screen using your owner-provisioned Admin email & password.
 2. First-time setup:
-   - Go to **Manage → Pricing Management** and confirm the water jar selling price, Regular delivery charge (₹20), Urgent delivery charge (₹30), and urgent radius (1.5 km).
+   - Go to **Manage → Pricing Management** and confirm the water jar selling price (₹20), Regular delivery charge (₹20), Urgent delivery charge (₹10 inside 1.5 km), and urgent radius (1.5 km).
    - Go to **Manage → Business Settings & Info** and update the real business phone number, WhatsApp number, and opening hours.
    - Go to **Manage → Promotional Banners** and tap **Load 5 Default Banners** (or create custom HTTPS banners).
 

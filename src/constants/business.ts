@@ -20,7 +20,7 @@ export const BUSINESS_DEFAULTS: BusinessSettings = {
   pricing: {
     jarPricePaise: 2000, // Admin-configurable; default ₹20 per jar (editable in Admin Pricing)
     regularDeliveryChargePaise: 2000, // ₹20 per jar
-    urgentDeliveryChargePaise: 3000, // ₹30 per jar
+    urgentDeliveryChargePaise: 1000, // ₹10 per jar inside 1.5 km (₹20 water + ₹10 delivery = ₹30/jar)
     urgentRadiusKm: 1.5,
     bulkMinJars: 20,
     bulkDiscountPerJarPaise: 0,
@@ -86,7 +86,7 @@ export const DEFAULT_BANNERS: BannerRecord[] = [
   {
     id: 'default-2',
     title: 'तातडीची पाणी घरपोच सेवा उपलब्ध',
-    subtitle: '१.५ किमीच्या आत तातडीच्या बुकिंगसाठी ₹३० डिलिव्हरी शुल्क. बाहेरील अंतरासाठी अ‍ॅडमिनची मंजुरी आवश्यक.',
+    subtitle: '१.५ किमीच्या आत तातडीच्या बुकिंगसाठी ₹१० डिलिव्हरी शुल्क (एकूण ₹३०/जार). बाहेरील अंतरासाठी अ‍ॅडमिनची मंजुरी आवश्यक.',
     ctaLabel: 'तातडीची ऑर्डर',
     localAssetKey: 'urgent',
     sortOrder: 3,
@@ -144,10 +144,10 @@ export const DELIVERY_TYPE_LABELS: Record<DeliveryType, string> = {
 
 export const CACHE_KEYS = {
   THEME: '@ssac_theme_pref',
-  SETTINGS: '@ssac_business_settings_v4',
-  SETTINGS_TS: '@ssac_business_settings_ts_v4',
-  BANNERS: '@ssac_banners_v5',
-  BANNERS_TS: '@ssac_banners_ts_v5',
+  SETTINGS: '@ssac_business_settings_v5',
+  SETTINGS_TS: '@ssac_business_settings_ts_v5',
+  BANNERS: '@ssac_banners_v6',
+  BANNERS_TS: '@ssac_banners_ts_v6',
 } as const;
 
 export const CACHE_TTL_MS = {

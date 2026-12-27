@@ -222,7 +222,7 @@ export interface LedgerEntryRecord {
 export interface PricingSettings {
   jarPricePaise: number; // Admin-configured water jar price (in paise). Default 2000 (₹20 per jar)
   regularDeliveryChargePaise: number; // Default 2000 (₹20 per jar)
-  urgentDeliveryChargePaise: number; // Default 3000 (₹30 per jar)
+  urgentDeliveryChargePaise: number; // Default 1000 (₹10 per jar inside 1.5 km)
   urgentRadiusKm: number; // Default 1.5
   bulkMinJars: number;
   bulkDiscountPerJarPaise: number;
