@@ -241,7 +241,7 @@ export interface BannerRecord {
   subtitle: string;
   ctaLabel?: string;
   imageUrl?: string;
-  localAssetKey?: 'pure' | 'urgent' | 'events' | 'festival' | 'advance';
+  localAssetKey?: 'shree' | 'pure' | 'urgent' | 'events' | 'festival' | 'advance';
   sortOrder: number;
   active: boolean;
   updatedAt: number;

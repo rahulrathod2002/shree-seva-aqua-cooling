@@ -1,0 +1,227 @@
+name: Build & Release Signed Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag name (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+      release_notes:
+        description: 'Short summary of changes for this release'
+        required: false
+        default: 'Signed production Android APK release for Shree Seva Aqua Cooling.'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release-apk:
+    name: Build, Sign & Publish APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag_name }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "build_date=$(date -u +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate required signing & Firebase secrets
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          FIREBASE_API_KEY: ${{ secrets.EXPO_PUBLIC_FIREBASE_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+          FIREBASE_APP_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_APP_ID }}
+        run: |
+          missing=0
+          for var in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD FIREBASE_API_KEY FIREBASE_PROJECT_ID FIREBASE_APP_ID; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub secret: ${var}"
+              missing=1
+            fi
+          done
+          if [ "$missing" -eq 1 ]; then
+            exit 1
+          fi
+
+      - name: Run TypeScript, ESLint, and Core Tests
+        env:
+          EXPO_PUBLIC_FIREBASE_API_KEY: ${{ secrets.EXPO_PUBLIC_FIREBASE_API_KEY }}
+          EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+          EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          EXPO_PUBLIC_FIREBASE_APP_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_APP_ID }}
+          EXPO_PUBLIC_GITHUB_REPO: ${{ github.repository }}
+        run: |
+          npx tsc --noEmit
+          npx expo lint
+          node scripts/test-core.mjs
+
+      - name: Write .env.local from secrets
+        shell: bash
+        run: |
+          cat <<EOF > .env.local
+          EXPO_PUBLIC_FIREBASE_API_KEY=${{ secrets.EXPO_PUBLIC_FIREBASE_API_KEY }}
+          EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=${{ secrets.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          EXPO_PUBLIC_FIREBASE_PROJECT_ID=${{ secrets.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+          EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=${{ secrets.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=${{ secrets.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          EXPO_PUBLIC_FIREBASE_APP_ID=${{ secrets.EXPO_PUBLIC_FIREBASE_APP_ID }}
+          EXPO_PUBLIC_GITHUB_REPO=${{ github.repository }}
+          EOF
+
+      - name: Write google-services.json (if configured)
+        if: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 != '' }}
+        shell: bash
+        env:
+          GS_B64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          echo "$GS_B64" | base64 -d > google-services.json
+
+      - name: Prebuild native Android project (Expo CNG)
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Decode release keystore and configure Gradle signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/shree-seva-release.keystore
+
+          node -e "
+            const fs = require('fs');
+            const p = 'android/app/build.gradle';
+            let g = fs.readFileSync(p, 'utf8');
+            const releaseConfig = \`
+        release {
+            storeFile file('shree-seva-release.keystore')
+            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('ANDROID_KEY_ALIAS')
+            keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+        }\`;
+            g = g.replace(/signingConfigs\s*\{/, 'signingConfigs {' + releaseConfig);
+            g = g.replace(
+              /(buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
+              '\$1signingConfig signingConfigs.release'
+            );
+            if (!g.includes('signingConfig signingConfigs.release')) {
+              g = g.replace(
+                /(buildTypes\s*\{[\s\S]*?release\s*\{)/,
+                '\$1\n            signingConfig signingConfigs.release'
+              );
+            }
+            fs.writeFileSync(p, g, 'utf8');
+          "
+
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPO_PUBLIC_FIREBASE_API_KEY: ${{ secrets.EXPO_PUBLIC_FIREBASE_API_KEY }}
+          EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+          EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          EXPO_PUBLIC_FIREBASE_APP_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_APP_ID }}
+          EXPO_PUBLIC_GITHUB_REPO: ${{ github.repository }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Verify APK signature & compute SHA-256
+        id: apk
+        shell: bash
+        run: |
+          APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK_SRC" ]; then
+            echo "::error::Release APK not found at ${APK_SRC}"
+            exit 1
+          fi
+          APKSIGNER="$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/*/apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --print-certs "$APK_SRC"
+
+          APK_NAME="shree-seva-aqua-cooling-${{ steps.meta.outputs.tag }}.apk"
+          mkdir -p release-artifacts
+          cp "$APK_SRC" "release-artifacts/${APK_NAME}"
+          SHA256="$(sha256sum "release-artifacts/${APK_NAME}" | awk '{print $1}')"
+          SIZE_BYTES="$(stat -c%s "release-artifacts/${APK_NAME}")"
+          SIZE_MB="$(awk "BEGIN {printf \"%.2f\", ${SIZE_BYTES}/1048576}")"
+          echo "${SHA256}  ${APK_NAME}" > "release-artifacts/${APK_NAME}.sha256"
+
+          echo "name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+          echo "size_mb=${SIZE_MB}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release with signed APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Shree Seva Aqua Cooling ${{ steps.meta.outputs.tag }}"
+          files: |
+            release-artifacts/${{ steps.apk.outputs.name }}
+            release-artifacts/${{ steps.apk.outputs.name }}.sha256
+          body: |
+            ## Shree Seva Aqua Cooling — ${{ steps.meta.outputs.tag }}
+
+            ${{ github.event.inputs.release_notes || 'Signed production Android APK release.' }}
+
+            ### Release Details
+            - **Version:** `${{ steps.meta.outputs.version }}`
+            - **Build Date:** `${{ steps.meta.outputs.build_date }}`
+            - **Package Name:** `com.shreesevaaqua.cooling`
+            - **Supported Android:** Android 7.0+ (API 24+)
+            - **APK File:** `${{ steps.apk.outputs.name }}` (${{ steps.apk.outputs.size_mb }} MB)
+            - **SHA-256 Checksum:** `${{ steps.apk.outputs.sha256 }}`
+
+            ### Installation Instructions
+            1. Download `${{ steps.apk.outputs.name }}` on your Android phone.
+            2. Open the downloaded file and allow **"Install unknown apps"** if prompted.
+            3. Tap **Install** and launch **Shree Seva Aqua Cooling**.
+            4. Future updates can be downloaded directly from inside the app (**Profile → Check for App Update**).
+
+      - name: Cleanup sensitive files
+        if: always()
+        shell: bash
+        run: |
+          rm -f android/app/shree-seva-release.keystore .env.local google-services.json

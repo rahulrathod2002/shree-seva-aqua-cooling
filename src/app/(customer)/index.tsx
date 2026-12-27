@@ -137,8 +137,9 @@ export default function CustomerHomeScreen() {
         }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, flex: 1 }}>
           <Image
-            source={require('@/assets/images/brand/app-icon.jpg')}
-            style={{ width: 42, height: 42, borderRadius: 12 }}
+            source={require('@/assets/images/brand/shree-emblem.png')}
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF' }}
+            contentFit="contain"
           />
           <View style={{ flex: 1 }}>
             <Text style={[Typography.micro, { color: colors.textMuted }]}>

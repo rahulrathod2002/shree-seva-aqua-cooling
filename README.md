@@ -1,6 +1,10 @@
 # Shree Seva Aqua Cooling
 
 <p align="center">
+  <img src="./assets/images/brand/shree-banner.jpg" alt="Shree Seva Aqua Cooling Banner" width="100%" />
+</p>
+
+<p align="center">
   <strong>Complete Production-Ready Water Delivery & Booking Management Android Application</strong><br/>
   Panchal Nagar, Diggi Road, Omerga, Maharashtra, India
 </p>

@@ -19,8 +19,15 @@ Last updated: 2026-12-27
   - Secrets verified gitignored (`.env.local`, `google-services.json`)
 - [ ] **Phase 10 — Signed APK Build & GitHub Release** (Blocked pending owner actions listed below)
 
+## Updates (2026-12-27 — Cleanup, Admin Provisioning, Shree Branding & CI Release Workflow)
+
+- **Admin Provisioned**: `shreeseva.aqua@gmail.com` (UID: `f8RcPNytINRrBmO0DPrb5iZE1Hs1`) added to `adminUsers/{uid}` and `users/{uid}` in Firestore; `businessSettings/public` seeded live.
+- **Project Cleanup**: Removed unused Expo/React starter assets (`assets/expo.icon/`, `assets/images/tabIcons/`, `expo-logo.png`, `expo-badge*.png`, `react-logo*.png`, `logo-glow.png`, `tutorial-web.png`, old `app-icon.jpg`), dead code (`src/global.css`, `src/hooks/use-color-scheme*.ts`, `scripts/reset-project.js`), and oversized raw originals.
+- **Shree Branding Wired**: Optimized `Shree Seva Aqua Cooling Eco Emblem.png` into app icons (`icon.png`, `android-icon-foreground.png`, `splash-icon.png`, `favicon.png`, `brand/shree-emblem.png`) and `Shree Seva Aqua Cooling Banner.png` into `brand/shree-banner.jpg` (1280×720, 273 KB), featured unobstructed as the #1 slide in the 16:9 carousel and in `README.md`.
+- **GitHub Actions Direct Signed APK Workflow**: Created `.github/workflows/android-release.yml` to verify checks, prebuild Android, sign APK with GitHub Secrets keystore, verify signature with `apksigner`, compute SHA-256, and publish directly to GitHub Releases. Updated `ANDROID_BUILD.md` with step-by-step keystore & secrets setup.
+- **Live Firebase Connectivity Verified**: Public read of `businessSettings/public` succeeded; unauthenticated read of `adminUsers/{uid}` and write to `businessSettings/public` were denied by live `firestore.rules`; Auth API endpoint returned HTTP 200.
+
 ## Pending External Owner Actions
 
-1. **Firebase Console**: Enable **Email/Password** sign-in and create the initial Admin user + `adminUsers/{uid}` document (see `FIREBASE_SETUP.md`).
-2. **Expo / EAS Login**: Run `npx eas-cli@latest login`, then `npx eas-cli@latest init` and `npx eas-cli@latest build --platform android --profile production` to generate the signed release APK (Android SDK is not installed locally).
-3. **GitHub Repository & Auth**: Create a private repo (e.g., `rahulrathod2002/shree-seva-aqua-cooling`), authenticate Git/GitHub (`gh` CLI is not installed), push tag `v1.0.0`, and attach the signed APK to the GitHub Release.
+1. **GitHub Keystore & Secrets**: Generate `shree-seva-release.keystore` locally, base64-encode it, and add the secrets listed in `ANDROID_BUILD.md` to your GitHub repository.
+2. **Push & Tag Release**: Connect your GitHub remote (`git remote add origin <url>`), push `main`, and push tag `v1.0.0` (or trigger the workflow manually from GitHub Actions).

@@ -7,11 +7,11 @@ import type {
 
 export const BUSINESS_DEFAULTS: BusinessSettings = {
   businessName: 'Shree Seva Aqua Cooling',
-  tagline: 'Pure, Chilled Drinking Water at Your Doorstep',
+  tagline: 'Pure Water... Healthier Life...',
   address: 'Panchal Nagar, Diggi Road, Omerga, Maharashtra, India',
   phone: '+91 90000 00000',
   whatsappPhone: '+919000000000',
-  email: 'contact@shreesevaaqua.in',
+  email: 'shreeseva.aqua@gmail.com',
   openingHours: '6:00 AM – 9:00 PM (All Days)',
   serviceAvailable: true,
   holidayNotice: '',
@@ -54,6 +54,15 @@ export const BUSINESS_DEFAULTS: BusinessSettings = {
 };
 
 export const DEFAULT_BANNERS: BannerRecord[] = [
+  {
+    id: 'default-shree-hero',
+    title: 'Shree Seva Aqua Cooling',
+    subtitle: 'Pure Water... Healthier Life... — TDS Control, Ozone Treatment & Doorstep Delivery.',
+    localAssetKey: 'shree',
+    sortOrder: 0,
+    active: true,
+    updatedAt: 0,
+  },
   {
     id: 'default-1',
     title: 'Pure Drinking Water at Your Doorstep',

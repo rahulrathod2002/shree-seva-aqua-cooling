@@ -80,15 +80,17 @@ export default function LoginScreen() {
           marginBottom: Spacing.lg,
         }}>
         <Image
-          source={require('@/assets/images/brand/app-icon.jpg')}
+          source={require('@/assets/images/brand/shree-emblem.png')}
           style={{
-            width: 76,
-            height: 76,
-            borderRadius: 20,
+            width: 88,
+            height: 88,
+            borderRadius: 44,
             marginBottom: Spacing.md,
+            backgroundColor: '#FFFFFF',
             borderWidth: 2,
-            borderColor: 'rgba(255,255,255,0.4)',
+            borderColor: 'rgba(255,255,255,0.7)',
           }}
+          contentFit="contain"
         />
         <Text style={[Typography.title, { color: '#FFFFFF', textAlign: 'center' }]}>
           {business.businessName}

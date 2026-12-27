@@ -15,6 +15,7 @@ import { useAppTheme } from '@/hooks/use-theme';
 import type { BannerRecord } from '@/types/models';
 
 const LOCAL_BANNER_MAP = {
+  shree: require('@/assets/images/brand/shree-banner.jpg'),
   pure: require('@/assets/images/brand/banner-pure-water.jpg'),
   urgent: require('@/assets/images/brand/banner-urgent-delivery.jpg'),
   events: require('@/assets/images/brand/banner-events.jpg'),
@@ -79,6 +80,8 @@ export function PromoCarousel({
           const fallbackSource =
             LOCAL_BANNER_MAP[item.localAssetKey || 'pure'] || LOCAL_BANNER_MAP.pure;
 
+          const isArtworkBanner = !useRemote && item.localAssetKey === 'shree';
+
           return (
             <Pressable
               accessibilityRole="button"
@@ -88,12 +91,14 @@ export function PromoCarousel({
                 height: cardHeight,
                 borderRadius: Radius.xl,
                 overflow: 'hidden',
-                backgroundColor: colors.primaryDark,
+                backgroundColor: isArtworkBanner ? '#FFFFFF' : colors.primaryDark,
+                borderWidth: isArtworkBanner ? 1 : 0,
+                borderColor: colors.border,
               }}>
               <Image
                 source={useRemote ? { uri: item.imageUrl } : fallbackSource}
                 style={StyleSheet.absoluteFill}
-                contentFit="cover"
+                contentFit={isArtworkBanner ? 'contain' : 'cover'}
                 transition={250}
                 onError={() => {
                   if (useRemote) {
@@ -101,49 +106,51 @@ export function PromoCarousel({
                   }
                 }}
               />
-              <LinearGradient
-                colors={['rgba(3,37,65,0.88)', 'rgba(3,37,65,0.52)', 'rgba(3,37,65,0.08)']}
-                start={{ x: 0, y: 0.5 }}
-                end={{ x: 1, y: 0.5 }}
-                style={[StyleSheet.absoluteFill, { justifyContent: 'center', padding: Spacing.lg }]}>
-                <View style={{ maxWidth: '72%' }}>
-                  <Text
-                    numberOfLines={2}
-                    style={{
-                      color: '#FFFFFF',
-                      fontSize: 18,
-                      fontWeight: '800',
-                      lineHeight: 22,
-                    }}>
-                    {item.title}
-                  </Text>
-                  <Text
-                    numberOfLines={2}
-                    style={{
-                      color: 'rgba(255,255,255,0.9)',
-                      fontSize: 12,
-                      marginTop: 5,
-                      lineHeight: 16,
-                    }}>
-                    {item.subtitle}
-                  </Text>
-                  {item.ctaLabel ? (
-                    <View
+              {!isArtworkBanner ? (
+                <LinearGradient
+                  colors={['rgba(3,37,65,0.88)', 'rgba(3,37,65,0.52)', 'rgba(3,37,65,0.08)']}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={[StyleSheet.absoluteFill, { justifyContent: 'center', padding: Spacing.lg }]}>
+                  <View style={{ maxWidth: '72%' }}>
+                    <Text
+                      numberOfLines={2}
                       style={{
-                        marginTop: Spacing.sm,
-                        backgroundColor: '#38BDF8',
-                        alignSelf: 'flex-start',
-                        paddingHorizontal: 12,
-                        paddingVertical: 5,
-                        borderRadius: Radius.pill,
+                        color: '#FFFFFF',
+                        fontSize: 18,
+                        fontWeight: '800',
+                        lineHeight: 22,
                       }}>
-                      <Text style={{ color: '#062033', fontSize: 11, fontWeight: '800' }}>
-                        {item.ctaLabel}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-              </LinearGradient>
+                      {item.title}
+                    </Text>
+                    <Text
+                      numberOfLines={2}
+                      style={{
+                        color: 'rgba(255,255,255,0.9)',
+                        fontSize: 12,
+                        marginTop: 5,
+                        lineHeight: 16,
+                      }}>
+                      {item.subtitle}
+                    </Text>
+                    {item.ctaLabel ? (
+                      <View
+                        style={{
+                          marginTop: Spacing.sm,
+                          backgroundColor: '#38BDF8',
+                          alignSelf: 'flex-start',
+                          paddingHorizontal: 12,
+                          paddingVertical: 5,
+                          borderRadius: Radius.pill,
+                        }}>
+                        <Text style={{ color: '#062033', fontSize: 11, fontWeight: '800' }}>
+                          {item.ctaLabel}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </LinearGradient>
+              ) : null}
             </Pressable>
           );
         }}
