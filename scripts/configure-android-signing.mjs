@@ -17,21 +17,47 @@ const releaseSigningBlock = `
             keyPassword System.getenv('ANDROID_KEY_PASSWORD')
         }`;
 
-if (!/signingConfigs\s*\{[\s\S]*?\brelease\s*\{/.test(gradle)) {
+// Check only by marker so we never accidentally match `release {` inside `buildTypes`
+if (!gradle.includes("shree-seva-release.keystore")) {
+  if (!/signingConfigs\s*\{/.test(gradle)) {
+    console.error('Could not find signingConfigs block in android/app/build.gradle');
+    process.exit(1);
+  }
   gradle = gradle.replace(/signingConfigs\s*\{/, `signingConfigs {${releaseSigningBlock}`);
 }
 
-gradle = gradle.replace(
-  /(buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
-  '$1signingConfig signingConfigs.release',
-);
+const buildTypesMatch = gradle.match(/buildTypes\s*\{/);
+if (!buildTypesMatch) {
+  console.error('Could not find buildTypes block in android/app/build.gradle');
+  process.exit(1);
+}
 
-if (!gradle.includes('signingConfig signingConfigs.release')) {
-  gradle = gradle.replace(
-    /(buildTypes\s*\{[\s\S]*?release\s*\{)/,
+const beforeBuildTypes = gradle.slice(0, buildTypesMatch.index);
+let afterBuildTypes = gradle.slice(buildTypesMatch.index);
+
+if (/signingConfig\s+signingConfigs\.debug/.test(afterBuildTypes)) {
+  // Replace only the release block's signingConfig (after `release {`)
+  afterBuildTypes = afterBuildTypes.replace(
+    /(release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
+    '$1signingConfig signingConfigs.release',
+  );
+} else if (!afterBuildTypes.includes('signingConfig signingConfigs.release')) {
+  afterBuildTypes = afterBuildTypes.replace(
+    /(release\s*\{)/,
     '$1\n            signingConfig signingConfigs.release',
   );
 }
 
+gradle = beforeBuildTypes + afterBuildTypes;
+
+// Sanity check both declarations exist before exiting
+if (
+  !gradle.includes("storeFile file('shree-seva-release.keystore')") ||
+  !gradle.includes('signingConfig signingConfigs.release')
+) {
+  console.error('Failed to configure release signing in android/app/build.gradle');
+  process.exit(1);
+}
+
 fs.writeFileSync(gradlePath, gradle, 'utf8');
-console.log('Configured Android release signing in android/app/build.gradle');
+console.log('Successfully configured Android release signing in android/app/build.gradle');
